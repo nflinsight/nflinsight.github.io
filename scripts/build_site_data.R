@@ -1,0 +1,159 @@
+# build_site_data.R — builds data/site_data.json, the one data file the site reads
+#
+# Everything comes from nflverse's open data (play-by-play, schedules, team info),
+# loaded with nflreadr, so anyone can run this and get the site's numbers.
+#
+# Usage, from the top folder of this repository:
+#   Rscript scripts/build_site_data.R [season] [through_week]
+# through_week defaults to the last week with every game final.
+#
+# Packages: dplyr, tidyr, jsonlite, nflreadr, nflseedR
+#           (optional: future, to run the playoff simulations on several cores)
+
+suppressPackageStartupMessages({ library(dplyr); library(tidyr); library(jsonlite) })
+for (f in list.files("R", pattern = "\\.R$", full.names = TRUE)) source(f)
+
+args    <- commandArgs(trailingOnly = TRUE)
+season  <- if (length(args) >= 1) as.integer(args[1]) else nflreadr::get_current_season()
+out_path <- file.path("data", "site_data.json")
+
+# ---- Load data ------------------------------------------------------------------
+schedules <- nflreadr::load_schedules(1999:season)
+reg <- schedules |>
+  filter(season == !!season, game_type == "REG") |>
+  mutate(home_team = nflreadr::clean_team_abbrs(home_team), away_team = nflreadr::clean_team_abbrs(away_team))
+week_done <- reg |> group_by(week) |> summarise(final = all(!is.na(result)), .groups = "drop")
+through <- if (length(args) >= 2) as.integer(args[2]) else max(week_done$week[week_done$final])
+played  <- reg |> filter(week <= through, !is.na(result))
+cat(sprintf("Season %d, through week %d (%d games)\n", season, through, nrow(played)))
+
+pbp <- nflreadr::load_pbp(season)
+plays <- efficiency_plays(pbp, through)
+
+# ---- Team measures --------------------------------------------------------------
+side_names <- function(d, prefix, suffix = "") rename_with(d, ~ paste0(prefix, .x, suffix), -team)
+
+eff <- efficiency_side(plays, "posteam") |> side_names("off_") |>
+  inner_join(efficiency_side(plays, "defteam") |> side_names("def_"), by = "team") |>
+  inner_join(efficiency_side(plays, "posteam", TRUE) |> transmute(team, off_l4 = epa), by = "team") |>
+  inner_join(efficiency_side(plays, "defteam", TRUE) |> transmute(team, def_l4 = epa), by = "team")
+
+pts <- points_per_game(played) |> select(team, pf, pa, margin) |>
+  inner_join(points_per_game(played, TRUE) |> transmute(team, pf_l4 = pf, pa_l4 = pa), by = "team")
+
+pass_cols <- function(d, prefix, suffix = "") d |> transmute(team, "{prefix}rating{suffix}" := rating,
+  "{prefix}epa_db{suffix}" := epa_db, "{prefix}cpoe{suffix}" := cpoe)
+pass <- passing_side(pbp, through, "posteam") |> pass_cols("off_") |>
+  inner_join(passing_side(pbp, through, "defteam") |> pass_cols("def_"), by = "team") |>
+  inner_join(passing_side(pbp, through, "posteam", TRUE) |> pass_cols("off_", "_l4"), by = "team") |>
+  inner_join(passing_side(pbp, through, "defteam", TRUE) |> pass_cols("def_", "_l4"), by = "team")
+
+dsr <- drive_success_side(pbp, through, "posteam") |> rename(off_dsr = dsr) |>
+  inner_join(drive_success_side(pbp, through, "defteam") |> rename(def_dsr = dsr), by = "team") |>
+  inner_join(drive_success_side(pbp, through, "posteam", TRUE) |> rename(off_dsr_l4 = dsr), by = "team") |>
+  inner_join(drive_success_side(pbp, through, "defteam", TRUE) |> rename(def_dsr_l4 = dsr), by = "team")
+
+adj <- opponent_adjusted_epa(plays)
+strength <- schedule_strength(played)
+ats <- spread_record(played)
+
+# Elo through the latest completed week of this season (playoffs of past seasons included)
+elo_all <- compute_elo(schedules |> filter(season < !!season | (game_type == "REG" & week <= through)))
+elo <- elo_all$ratings
+elo_hist <- elo_all$history |> filter(season == !!season, game_type == "REG") |>
+  select(week, team, elo_pre) |>
+  bind_rows(elo |> transmute(week = through + 1L, team, elo_pre = elo)) |>   # "now" = after the latest game
+  arrange(team, week)
+
+# ---- Values, z-scores (+ always = better), ranks (#1 = best) ---------------------
+metrics <- list(   # key, label, group, higher is better, display format
+  list("off_epa", "EPA per play", "Offense", TRUE, "epa"), list("off_pass", "Pass EPA per play", "Offense", TRUE, "epa"),
+  list("off_rush", "Rush EPA per play", "Offense", TRUE, "epa"), list("off_sr", "Success rate", "Offense", TRUE, "pct"),
+  list("off_l4", "EPA per play, last 4 games", "Offense", TRUE, "epa"), list("pf", "Points per game", "Offense", TRUE, "pts"),
+  list("def_epa", "EPA per play allowed", "Defense", FALSE, "epa"), list("def_pass", "Pass EPA per play allowed", "Defense", FALSE, "epa"),
+  list("def_rush", "Rush EPA per play allowed", "Defense", FALSE, "epa"), list("def_sr", "Success rate allowed", "Defense", FALSE, "pct"),
+  list("def_l4", "EPA per play allowed, last 4 games", "Defense", FALSE, "epa"), list("pa", "Points allowed per game", "Defense", FALSE, "pts"),
+  list("off_rating", "Passer rating", "Passing", TRUE, "rating"), list("off_epa_db", "EPA per dropback", "Passing", TRUE, "epa"),
+  list("off_cpoe", "Completion % over expected", "Passing", TRUE, "cpoe"),
+  list("def_rating", "Passer rating allowed", "Passing", FALSE, "rating"), list("def_epa_db", "EPA per dropback allowed", "Passing", FALSE, "epa"),
+  list("def_cpoe", "Completion % over expected allowed", "Passing", FALSE, "cpoe"),
+  list("off_dsr", "Drive success rate", "Offense", TRUE, "pct"), list("off_dsr_l4", "Drive success rate, last 4 games", "Offense", TRUE, "pct"),
+  list("def_dsr", "Drive success rate allowed", "Defense", FALSE, "pct"), list("def_dsr_l4", "Drive success rate allowed, last 4 games", "Defense", FALSE, "pct"),
+  # Used only by the chart's "Last 4 games" option
+  list("pf_l4", "Points per game, last 4 games", "Chart", TRUE, "pts"), list("pa_l4", "Points allowed per game, last 4 games", "Chart", FALSE, "pts"),
+  list("off_rating_l4", "Passer rating, last 4 games", "Chart", TRUE, "rating"), list("def_rating_l4", "Passer rating allowed, last 4 games", "Chart", FALSE, "rating"),
+  list("off_epa_db_l4", "EPA per dropback, last 4 games", "Chart", TRUE, "epa"), list("def_epa_db_l4", "EPA per dropback allowed, last 4 games", "Chart", FALSE, "epa"),
+  list("off_cpoe_l4", "CPOE, last 4 games", "Chart", TRUE, "cpoe"), list("def_cpoe_l4", "CPOE allowed, last 4 games", "Chart", FALSE, "cpoe"),
+  list("adj_off_epa", "EPA per play, opponent-adjusted", "Offense", TRUE, "epa"),
+  list("adj_def_epa", "EPA per play allowed, opponent-adjusted", "Defense", FALSE, "epa"),
+  list("adj_off_l4", "EPA per play, opponent-adjusted, last 4 games", "Offense", TRUE, "epa"),
+  list("adj_def_l4", "EPA per play allowed, opponent-adjusted, last 4 games", "Defense", FALSE, "epa"),
+  list("elo", "Elo rating", "Overview", TRUE, "elo"), list("margin", "Average point margin", "Overview", TRUE, "pts_signed"),
+  list("win_pct", "Win %", "Record", TRUE, "pct"), list("spread_win_pct", "Cover % (vs closing spread)", "Record", TRUE, "pct"),
+  list("sos", "Strength of schedule (#1 = toughest)", "Record", TRUE, "pct3"),   # higher = tougher schedule
+  list("sov", "Strength of victory (#1 = best wins)", "Record", TRUE, "pct3"))
+
+tab <- eff |> inner_join(pts, by = "team") |> inner_join(pass, by = "team") |> inner_join(dsr, by = "team") |>
+  inner_join(adj, by = "team") |> inner_join(strength, by = "team") |>
+  inner_join(ats |> select(team, spread_win_pct = cover_pct), by = "team") |>
+  inner_join(elo, by = "team")
+stopifnot(nrow(tab) == 32)
+for (m in metrics) {
+  x <- tab[[m[[1]]]]; better_high <- m[[4]]
+  tab[[paste0(m[[1]], "_z")]]  <- (if (better_high) 1 else -1) * (x - mean(x)) / sd(x)
+  tab[[paste0(m[[1]], "_rk")]] <- rank(if (better_high) -x else x, ties.method = "min")
+}
+# Composites: the average z-score of six offensive and six defensive measures
+off_keys <- c("off_epa", "off_pass", "off_rush", "off_sr", "off_l4", "pf")
+def_keys <- c("def_epa", "def_pass", "def_rush", "def_sr", "def_l4", "pa")
+tab <- tab |> mutate(off_comp = rowMeans(across(all_of(paste0(off_keys, "_z")))),
+                     def_comp = rowMeans(across(all_of(paste0(def_keys, "_z")))),
+                     overall = (off_comp + def_comp) / 2,
+                     off_comp_rk = rank(-off_comp, ties.method = "min"),
+                     def_comp_rk = rank(-def_comp, ties.method = "min"),
+                     overall_rk = rank(-overall, ties.method = "min"))
+
+# ---- Playoff odds and next week's games -------------------------------------------
+cat("Simulating the rest of the season for playoff odds...\n")
+odds <- playoff_odds(season, elo)
+next_games <- reg |> filter(week == through + 1L) |> arrange(gameday, gametime, game_id) |>
+  transmute(week, date = as.character(gameday), weekday, away = away_team, home = home_team)
+
+# ---- Write the JSON ---------------------------------------------------------------
+info <- nflreadr::load_teams() |> filter(team_abbr %in% tab$team) |>
+  transmute(team = team_abbr, name = team_name, conf = team_conf, division = team_division,
+            color = team_color, color2 = team_color2)
+tg <- team_games(played)
+records <- tg |> group_by(team) |>
+  summarise(wins = sum(w == 1), losses = sum(w == 0), ties = sum(w == 0.5), .groups = "drop") |>
+  mutate(record = if_else(ties > 0, sprintf("%d-%d-%d", wins, losses, ties), sprintf("%d-%d", wins, losses)))
+fmt_record <- function(a, b, c) if (c > 0) sprintf("%d-%d-%d", a, b, c) else sprintf("%d-%d", a, b)
+
+teams_out <- lapply(seq_len(nrow(tab)), function(i) {
+  r <- tab[i, ]; inf <- info[info$team == r$team, ]; s <- ats[ats$team == r$team, ]
+  list(team = r$team, name = inf$name, conf = inf$conf, division = inf$division,
+       color = inf$color, color2 = inf$color2,
+       record = records$record[records$team == r$team],
+       playoff_odds = as.list(odds[odds$team == r$team, -1]),
+       spread_record = fmt_record(s$covers, s$fails, s$pushes),
+       elo_history = lapply(which(elo_hist$team == r$team), function(k) c(elo_hist$week[k], round(elo_hist$elo_pre[k], 1))),
+       composite = list(offense = list(score = round(r$off_comp, 2), rank = r$off_comp_rk),
+                        defense = list(score = round(r$def_comp, 2), rank = r$def_comp_rk),
+                        overall = list(score = round(r$overall, 2), rank = r$overall_rk)),
+       metrics = setNames(lapply(metrics, function(m) list(
+         value = round(r[[m[[1]]]], 4), z = round(r[[paste0(m[[1]], "_z")]], 2), rank = r[[paste0(m[[1]], "_rk")]])),
+         vapply(metrics, `[[`, "", 1)))
+})
+
+out <- list(
+  season = season, through_week = through, playoff_sims = 10000L,
+  generated_utc = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
+  metric_defs = lapply(metrics, function(m) list(key = m[[1]], label = m[[2]], group = m[[3]],
+                                                 higher_is_better = m[[4]], format = m[[5]])),
+  teams = teams_out,
+  matchups = lapply(seq_len(nrow(next_games)), function(i) as.list(next_games[i, ])),
+  sources = list(stats = "nflverse (nflfastR play-by-play, nflreadr schedules and closing spreads)",
+                 elo = "Elo ratings computed from game results"))
+dir.create(dirname(out_path), showWarnings = FALSE, recursive = TRUE)
+writeLines(toJSON(out, auto_unbox = TRUE, null = "null", na = "null", digits = NA), out_path)
+cat(sprintf("Wrote %s: %d teams, %d games next week\n", out_path, length(teams_out), nrow(next_games)))

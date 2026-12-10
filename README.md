@@ -23,3 +23,30 @@ Everything is calculated from [nflverse](https://github.com/nflverse)'s open pla
 - To **Lee Sharpe** and **Sebastian Carl** for [nflseedR](https://github.com/nflverse/nflseedR), which runs our playoff simulations and NFL tiebreakers
 - To **FiveThirtyEight**, whose published NFL Elo method our ratings follow
 - And to the original nflscrapR team, **Maksim Horowitz**, **Ron Yurko**, and **Samuel Ventura**, whose work opened up public NFL research
+
+## The code
+
+Every number on the site comes from the R code in this repository, using only nflverse's open data. You're welcome to use it in your own analyses.
+
+| File | What it calculates |
+|---|---|
+| `R/team_efficiency.R` | EPA per play, pass and rush EPA, success rate, points per game |
+| `R/passing.R` | NFL passer rating, EPA per dropback, CPOE |
+| `R/drive_success.R` | Drive success rate |
+| `R/opponent_adjust.R` | Opponent-adjusted EPA per play (season and last 4 games) |
+| `R/elo.R` | Elo ratings (FiveThirtyEight's published method, from 1999) |
+| `R/schedule_strength.R` | Win %, strength of schedule, strength of victory, record vs the spread |
+| `R/playoff_odds.R` | Playoff odds from nflseedR simulations |
+| `scripts/build_site_data.R` | Runs everything and writes `data/site_data.json` |
+
+To rebuild the data yourself, install the packages and run from the top folder:
+
+```r
+install.packages(c("dplyr", "tidyr", "jsonlite", "nflreadr", "nflseedR", "future"))
+```
+
+```sh
+Rscript scripts/build_site_data.R 2026
+```
+
+It takes about a minute, most of it simulating the rest of the season 10,000 times.
