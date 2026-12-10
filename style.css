@@ -11,6 +11,9 @@
 body { margin: 0 auto; max-width: 980px; padding: 16px; background: var(--bg); color: var(--fg); line-height: 1.45; }
 h1 { margin: 0; font-size: 1.7rem; font-weight: 600; }
 h1.brand { display: flex; align-items: center; gap: 10px; }
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.repo-link { font-size: 0.9rem; color: var(--accent); text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; white-space: nowrap; }
+.repo-link:hover { border-color: var(--accent); }
 .sub, .note, footer { color: var(--muted); font-size: 0.85rem; }
 .site-header { margin-bottom: 12px; }
 

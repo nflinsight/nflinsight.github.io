@@ -1,4 +1,8 @@
-# nflinsight
+<p align="center"><img src="logo.svg" width="120" alt="nflinsight logo: a football whose laces form a rising bar chart"></p>
+
+<h1 align="center">nflinsight</h1>
+
+<p align="center"><a href="https://nflinsight.github.io"><b>Visit the site → nflinsight.github.io</b></a></p>
 
 **nflinsight** is a free, interactive look at how every NFL team is really playing.
 
