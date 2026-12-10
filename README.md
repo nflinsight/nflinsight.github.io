@@ -14,3 +14,12 @@
 Stats include opponent-adjusted EPA, which takes the schedule out so you can see who's good and who's just had easy opponents.
 
 Everything is calculated from [nflverse](https://github.com/nflverse)'s open play-by-play data and updated weekly during the season. Stats are our own calculations; nflverse isn't affiliated with this site and isn't responsible for these numbers. For information and insight only; not betting advice. Not affiliated with the NFL.
+
+## Special thanks
+
+- To **Sebastian Carl** and **Ben Baldwin** for [nflfastR](https://github.com/nflverse/nflfastR), the play-by-play data and EPA models behind nearly every number here
+- To **Lee Sharpe** for curating the game and schedule data, and for the offense-vs-defense chart style that inspired our Charts tab
+- To **Tan Ho** and **Sebastian Carl** for [nflreadr](https://github.com/nflverse/nflreadr), which makes the data easy to load
+- To **Lee Sharpe** and **Sebastian Carl** for [nflseedR](https://github.com/nflverse/nflseedR), which runs our playoff simulations and NFL tiebreakers
+- To **FiveThirtyEight**, whose published NFL Elo method our ratings follow
+- And to the original nflscrapR team, **Maksim Horowitz**, **Ron Yurko**, and **Samuel Ventura**, whose work opened up public NFL research
