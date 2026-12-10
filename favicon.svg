@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Football whose laces form a rising bar chart">
-  <g transform="rotate(-12 32 32)">
-    <path d="M2 32 C14 8 50 8 62 32 C50 56 14 56 2 32 Z" fill="#8a4b2a" stroke="#5a2e17" stroke-width="2"/>
-    <g transform="translate(-2.5 0)"><path d="M20 41.5 H47" stroke="#f3ead9" stroke-width="3.4" stroke-linecap="round"/>
-    <rect x="20.8" y="34.5" width="5" height="6" rx="1.4" fill="#f3ead9"/><rect x="27.6" y="30.0" width="5" height="10.5" rx="1.4" fill="#f3ead9"/><rect x="34.4" y="25.5" width="5" height="15" rx="1.4" fill="#f3ead9"/><rect x="41.2" y="21.0" width="5" height="19.5" rx="1.4" fill="#f3ead9"/>
-  </g>
+  <defs><clipPath id="ball"><path d="M4 32 A31 31 0 0 1 60 32 A31 31 0 0 1 4 32 Z"/></clipPath><pattern id="dots" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="1.2" cy="1.2" r=".6" fill="#2e160b"/></pattern><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><mask id="m"><rect width="64" height="64" fill="url(#fade)"/></mask></defs>
+  <g transform="translate(32 32) rotate(-30) scale(.92) translate(-32 -32)">
+    <path d="M4 32 A31 31 0 0 1 60 32 A31 31 0 0 1 4 32 Z" fill="#5e301b"/>
+    <path d="M4 31 A31 31 0 0 1 60 31 A45 45 0 0 1 4 31 Z" fill="#8b4a2b" clip-path="url(#ball)"/>
+    <rect width="64" height="64" fill="url(#dots)" opacity=".45" mask="url(#m)" clip-path="url(#ball)"/><g stroke="#fbf6ee" stroke-width="2.3" fill="none" stroke-linecap="round" clip-path="url(#ball)"><path d="M12.5 19 Q9.5 32 12.5 45"/><path d="M16.5 17 Q13.5 32 16.5 47"/><path d="M51.5 19 Q54.5 32 51.5 45"/><path d="M47.5 17 Q50.5 32 47.5 47"/></g><path d="M18 23 Q23 18.5 30 17.5" stroke="#fbf6ee" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".85"/><g fill="#fbf6ee"><path d="M23.2 37 H40.8" stroke="#fbf6ee" stroke-width="2.2" stroke-linecap="round"/><rect x="23.65" y="33.2" width="3.2" height="3.8" rx="1"/><rect x="28.15" y="30.4" width="3.2" height="6.6" rx="1"/><rect x="32.65" y="27.6" width="3.2" height="9.4" rx="1"/><rect x="37.15" y="24.8" width="3.2" height="12.2" rx="1"/></g>
+    <path d="M4 32 A31 31 0 0 1 60 32 A31 31 0 0 1 4 32 Z" fill="none" stroke="#1e1714" stroke-width="3.2" stroke-linejoin="round"/>
   </g>
 </svg>
