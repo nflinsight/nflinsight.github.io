@@ -1,8 +1,12 @@
 # team_efficiency.R — EPA per play, success rate, and points, for offense and defense
 #
-# Uses nflfastR play-by-play (via nflreadr). Only pass and run plays with an EPA
-# value count, which leaves out kicks, penalties with no play, and spikes/kneels
-# that nflfastR doesn't tag as pass or run.
+# Uses nflfastR play-by-play (via nflreadr), with the nflverse tutorials' standard
+# filter: plays where the offense passed or ran (pass == 1 | rush == 1) and EPA exists.
+#   - Quarterback scrambles count as PASS plays: nflfastR's play_type calls them "run",
+#     but its pass flag is 1 because the quarterback dropped back to throw.
+#   - Plays wiped out by a penalty (play_type "no_play") still count when nflfastR
+#     records the pass or run the offense attempted, e.g. pass interference.
+#   - Kicks, kneel-downs, and spikes are left out.
 
 library(dplyr)
 
@@ -13,7 +17,7 @@ library(dplyr)
 efficiency_plays <- function(pbp, through_week) {
   pbp |>
     filter(season_type == "REG", week <= through_week,
-           play_type %in% c("pass", "run"), !is.na(epa))
+           pass == 1 | rush == 1, !is.na(epa))
 }
 
 #' EPA per play, pass and rush EPA, and success rate for one side of the ball
@@ -26,8 +30,8 @@ efficiency_side <- function(plays, side, last4 = FALSE) {
   if (last4) d <- d |> filter(dense_rank(desc(week)) <= 4)
   d |> summarise(
     # Splits first: once `epa` is summarised it would shadow the column
-    pass = mean(epa[play_type == "pass"]),
-    rush = mean(epa[play_type == "run"]),
+    pass = mean(epa[pass == 1]),
+    rush = mean(epa[rush == 1]),
     sr   = mean(success),
     epa  = mean(epa),
     .groups = "drop")
