@@ -13,4 +13,4 @@
 
 Stats include opponent-adjusted EPA, which takes the schedule out so you can see who's good and who's just had easy opponents.
 
-Everything is calculated from [nflverse](https://github.com/nflverse)'s open play-by-play data and updated weekly during the season. For information and insight only; not betting advice. Not affiliated with the NFL.
+Everything is calculated from [nflverse](https://github.com/nflverse)'s open play-by-play data and updated weekly during the season. Stats are our own calculations; nflverse isn't affiliated with this site and isn't responsible for these numbers. For information and insight only; not betting advice. Not affiliated with the NFL.
