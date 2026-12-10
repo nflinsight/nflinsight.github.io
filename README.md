@@ -1,0 +1,12 @@
+# nflinsight
+
+**nflinsight** is a free, interactive look at how every NFL team is really playing.
+
+- **Compare teams** side by side, or pick one of this week's games, across offense, defense, passing, and record and schedule, with league ranks and z-scores for every measure.
+- **League table:** all 32 teams, sortable by any stat and filterable by conference or division.
+- **Playoff odds:** each team's chances of making the playoffs, winning its division, earning the #1 seed, and winning the Super Bowl, from 10,000 simulations of the rest of the season.
+- **Charts:** offense vs defense for EPA, points, drive success and passing, for the full season or the last 4 games, plus every team's Elo rating over the season.
+
+Stats include opponent-adjusted EPA, which takes the schedule out so you can see who's good and who's just had easy opponents.
+
+Everything is calculated from [nflverse](https://github.com/nflverse)'s open play-by-play data and updated weekly during the season. For information and insight only; not betting advice. Not affiliated with the NFL.

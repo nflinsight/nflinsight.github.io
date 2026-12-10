@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NFL Team Analytics</title>
+  <meta name="description" content="Compare NFL teams on EPA, success rate, passing, Elo and points, and see where every team stands on offense and defense.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1 class="brand"><img src="logo.svg" alt="" width="44" height="44">NFL Team Analytics</h1>
+    <p class="sub" id="updated">Loading…</p>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-compare" aria-selected="true" aria-controls="panel-compare">Compare teams</button>
+    <button role="tab" id="tab-table" aria-selected="false" aria-controls="panel-table">League table</button>
+    <button role="tab" id="tab-odds" aria-selected="false" aria-controls="panel-odds">Playoff odds</button>
+    <button role="tab" id="tab-chart" aria-selected="false" aria-controls="panel-chart">Charts</button>
+  </nav>
+
+  <main>
+    <section id="panel-compare" role="tabpanel" aria-labelledby="tab-compare">
+      <p class="intro">Pick one of this week's games under <b>Matchup</b>, or build your own: choose any team under <b>Team</b> and another under <b>Compare with</b>. Then use <b>Select measures</b> to switch between groups of stats: Overview, Offense, Defense, Passing, or Record &amp; schedule.</p>
+      <div class="controls">
+        <label>Matchup <select id="match-a"></select></label>
+        <label>Team <select id="team-a"></select></label>
+        <label>Compare with <select id="team-b"></select></label>
+        <label>Select measures <select id="view">
+          <option value="Overview">Overview</option>
+          <option value="Offense">Offense</option>
+          <option value="Defense">Defense</option>
+          <option value="Passing">Passing</option>
+          <option value="Record">Record &amp; schedule</option>
+        </select></label>
+      </div>
+      <div id="team-cards" class="cards"></div>
+      <div class="table-wrap"><table id="metric-table" class="data"></table></div>
+      <p class="note">Ranks are out of 32 teams, #1 best. The z-score is how far a team is from the league average, measured in standard deviations: a positive score is that many standard deviations above the mean, and a negative score is that many below it. For measures where a lower number is better (such as points allowed), the sign is flipped, so a positive z-score always means better than average. On the team cards, each composite shows the average z-score of its six measures.</p>
+    </section>
+
+    <section id="panel-table" role="tabpanel" aria-labelledby="tab-table" hidden>
+      <div class="controls">
+        <label>Select measures <select id="lt-view">
+          <option value="Overview">Overview</option>
+          <option value="Offense">Offense</option>
+          <option value="Defense">Defense</option>
+          <option value="Passing">Passing</option>
+          <option value="Record">Record &amp; schedule</option>
+        </select></label>
+        <label>Teams <select id="lt-group"><option value="">All 32 teams</option></select></label>
+      </div>
+      <div class="table-wrap"><table id="league-table" class="data league"></table></div>
+      <p class="note">Click a column heading to sort by it (best first; click again for worst first). Colors follow the z-score: green is half a standard deviation or more better than average, red half a standard deviation or more worse. Click a team to open it on the Compare tab.</p>
+    </section>
+
+    <section id="panel-odds" role="tabpanel" aria-labelledby="tab-odds" hidden>
+      <div class="controls">
+        <label>Conference <select id="po-conf"><option value="AFC">AFC</option><option value="NFC">NFC</option></select></label>
+      </div>
+      <div class="table-wrap"><table id="odds-table" class="data league"></table></div>
+      <p class="note" id="po-note"></p>
+    </section>
+
+    <section id="panel-chart" role="tabpanel" aria-labelledby="tab-chart" hidden>
+      <div class="controls">
+        <label>Select measure <select id="chart-measure">
+          <optgroup label="Offense vs defense">
+            <option value="epa">EPA per play</option>
+            <option value="adj">EPA per play, opponent-adjusted</option>
+            <option value="pts">Points per game</option>
+            <option value="dsr">Drive success rate</option>
+            <option value="rating">Passer rating</option>
+            <option value="epa_db">EPA per dropback</option>
+            <option value="cpoe">Completion % over expected</option>
+          </optgroup>
+          <optgroup label="Trend">
+            <option value="elo">Elo over the season</option>
+          </optgroup>
+        </select></label>
+        <label>Period <select id="chart-period">
+          <option value="season">Full season</option>
+          <option value="l4">Last 4 games</option>
+        </select></label>
+        <label>Matchup <select id="match-c"></select></label>
+        <label>Highlight <select id="chart-team"><option value="">No team</option></select></label>
+      </div>
+      <div class="chart-box" id="chart-box">
+        <svg id="od-chart" role="img"></svg>
+        <div class="tip" id="chart-tip" hidden></div>
+      </div>
+      <p class="note" id="chart-note-od">Offense runs across and defense runs up, with the defense axis flipped so better defense is higher. Up and to the right is better on both sides. Dashed lines mark the league average. Last 4 games is noisy: small differences between teams there are mostly chance.</p>
+      <p class="note" id="chart-note-elo" hidden>Each line is a team's Elo rating entering each week, ending with its rating after its latest game. The dashed line is the league average (1505). Pick a team under Highlight to follow it.</p>
+    </section>
+
+  </main>
+
+  <footer>
+    <details>
+      <summary>What the numbers mean</summary>
+      <dl>
+        <dt>EPA per play</dt><dd>Expected points added: how much each play changed a team's expected score. Higher is better for an offense, lower for a defense. Pass and run plays only.</dd>
+        <dt>Success rate</dt><dd>Share of plays with positive EPA.</dd>
+        <dt>Last 4 games</dt><dd>The same measure over each team's four most recent games, to show current form. Read it with care: four games is only about 250 plays, and the random noise in EPA per play over four games is about as large as the real gap between a typical good and bad team. From 2015 to 2025, a team's full-season numbers predicted the rest of its season better than its last 4 did. Last 4 is most useful when something real changed, like a new starting quarterback.</dd>
+        <dt>Passer rating</dt><dd>The NFL's official formula from completions, yards, touchdowns and interceptions per attempt (sacks excluded).</dd>
+        <dt>Opponent-adjusted</dt><dd>EPA per play with the schedule taken out: every game is credited or penalized for how good that opponent's offense or defense is (and for home field), all teams solved together. It estimates how a team would do against a league-average opponent. The last-4 version judges a team's four most recent games against each opponent's full-season rating.</dd>
+        <dt>EPA per dropback</dt><dd>EPA on every play where the quarterback dropped back to pass, sacks and scrambles included.</dd>
+        <dt>Completion % over expected (CPOE)</dt><dd>Completion rate above what the throws' difficulty predicts, in percentage points.</dd>
+        <dt>Drive success rate</dt><dd>Share of a team's series (each set of downs) that earn a first down or a touchdown, the measure Football Outsiders popularized. Kneel-downs and series cut off at the end of a half are left out. For a defense, lower is better.</dd>
+        <dt>Cover %</dt><dd>Share of games a team covered the closing point spread (nflverse's published line). Pushes are left out.</dd>
+        <dt>Strength of schedule (SOS)</dt><dd>The combined win % of every opponent a team has played, the NFL's own tiebreaker definition. Higher means a tougher schedule. One catch: opponents' records include their games against this team, so every loss a team suffers adds a win to its opponents' records. That makes bad teams' schedules look tougher than they were. For a schedule-free view of team strength, see the opponent-adjusted EPA, which rates opponents by how they played, not their records.</dd>
+        <dt>Strength of victory (SOV)</dt><dd>The combined win % of the opponents a team has beaten. Higher means its wins came against better teams.</dd>
+        <dt>Playoff odds</dt><dd>The rest of the season and the playoffs played out thousands of times. Each game is decided at random, weighted by the two teams' Elo ratings and home field, with ratings updated after each simulated game and NFL tiebreakers applied. The percentages are how often each outcome happened. They don't account for injuries or quarterback changes.</dd>
+        <dt>Elo rating</dt><dd>A team strength rating updated after every game from the result and margin (FiveThirtyEight-style method). League average is about 1505.</dd>
+        <dt>Composites</dt><dd>Offense and defense composites are the average of six standardized measures for that side (EPA, pass EPA, rush EPA, success rate, last-4 EPA, points). Overall is the average of the two. A simple summary, not a prediction model.</dd>
+      </dl>
+    </details>
+    <p>Data: <a href="https://github.com/nflverse">nflverse</a> (nflfastR play-by-play, nflreadr schedules and closing spreads). For information only, not betting advice.</p>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

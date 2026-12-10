@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Football whose laces form a rising bar chart">
+  <g transform="rotate(-12 32 32)">
+    <path d="M2 32 C14 8 50 8 62 32 C50 56 14 56 2 32 Z" fill="#8a4b2a" stroke="#5a2e17" stroke-width="2"/>
+    <g transform="translate(-2.5 0)"><path d="M20 41.5 H47" stroke="#f3ead9" stroke-width="3.4" stroke-linecap="round"/>
+    <rect x="20.8" y="34.5" width="5" height="6" rx="1.4" fill="#f3ead9"/><rect x="27.6" y="30.0" width="5" height="10.5" rx="1.4" fill="#f3ead9"/><rect x="34.4" y="25.5" width="5" height="15" rx="1.4" fill="#f3ead9"/><rect x="41.2" y="21.0" width="5" height="19.5" rx="1.4" fill="#f3ead9"/>
+  </g>
+  </g>
+</svg>
