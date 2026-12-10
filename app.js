@@ -1,4 +1,4 @@
-// NFL Team Analytics: reads data/site_data.json and draws the two views.
+// nflinsight: reads data/site_data.json and draws every tab.
 // Everything runs in the visitor's browser; nothing is sent anywhere.
 (async function () {
   const $ = (id) => document.getElementById(id);
