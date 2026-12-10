@@ -39,14 +39,43 @@ Every number on the site comes from the R code in this repository, using only nf
 | `R/playoff_odds.R` | Playoff odds from nflseedR simulations |
 | `scripts/build_site_data.R` | Runs everything and writes `data/site_data.json` |
 
-To rebuild the data yourself, install the packages and run from the top folder:
+## How to reproduce
+
+You can rebuild every number on the site on your own computer, using only free, open data.
+
+**1. Get the code.** Click **Code → Download ZIP** at the top of this page and unzip it, or run:
+
+```sh
+git clone https://github.com/nflinsight/nflinsight.github.io.git
+```
+
+**2. Install R and the packages.** You need [R](https://cran.r-project.org) 4.1 or newer. Then, in R:
 
 ```r
 install.packages(c("dplyr", "tidyr", "jsonlite", "nflreadr", "nflseedR", "future"))
 ```
 
+`future` is optional. It runs the playoff simulations on several cores, which makes them faster.
+
+**3. Build the data.** From the top folder of the repository:
+
 ```sh
 Rscript scripts/build_site_data.R 2026
 ```
 
-It takes about a minute, most of it simulating the rest of the season 10,000 times.
+This downloads the season's play-by-play and schedules from nflverse, calculates every measure, and writes `data/site_data.json`. It takes about a minute, most of it simulating the rest of the season 10,000 times. By default it uses every week where all the games are final. To stop at an earlier week, add the week number, for example `Rscript scripts/build_site_data.R 2026 10`.
+
+**4. View the site.** Browsers won't load the data file from a page opened straight from your disk, so start a small local web server in the top folder:
+
+```sh
+python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000>.
+
+**Notes**
+
+- **Same data, same numbers.** The playoff simulations use a fixed random seed (123), so running the same week twice gives identical odds.
+- **Small differences can happen.** nflverse sometimes corrects past play-by-play, so a rebuild weeks later can differ slightly from what the site showed at the time.
+- **Right after games.** If the play-by-play for a finished game hasn't been published yet, the script stops and names the missing games instead of building incomplete numbers. Try again a few hours later.
+- **Using a single function.** You can load one file and use it in your own analysis, for example `source("R/elo.R")`. One exception: `R/opponent_adjust.R` uses a helper from `R/team_efficiency.R`, so load that file first. `playoff_odds()` takes the ratings from `R/elo.R` as its input.
