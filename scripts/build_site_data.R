@@ -28,6 +28,16 @@ played  <- reg |> filter(week <= through, !is.na(result))
 cat(sprintf("Season %d, through week %d (%d games)\n", season, through, nrow(played)))
 
 pbp <- nflreadr::load_pbp(season)
+# nflverse posts play-by-play a few hours after games end. If a finished game isn't
+# complete in it yet, stop rather than mix stats that include it with ones that don't.
+finished_in_pbp <- pbp |> filter(season_type == "REG", week <= through) |>
+  group_by(game_id) |> summarise(done = any(grepl("END GAME", desc)), .groups = "drop") |>
+  filter(done) |> pull(game_id)
+missing <- setdiff(played$game_id, finished_in_pbp)
+if (length(missing) > 0) {
+  stop("Play-by-play isn't complete yet for: ", paste(missing, collapse = ", "),
+       ". nflverse usually posts it within a day; try again later.", call. = FALSE)
+}
 plays <- efficiency_plays(pbp, through)
 
 # ---- Team measures --------------------------------------------------------------
@@ -52,6 +62,15 @@ dsr <- drive_success_side(pbp, through, "posteam") |> rename(off_dsr = dsr) |>
   inner_join(drive_success_side(pbp, through, "defteam") |> rename(def_dsr = dsr), by = "team") |>
   inner_join(drive_success_side(pbp, through, "posteam", TRUE) |> rename(off_dsr_l4 = dsr), by = "team") |>
   inner_join(drive_success_side(pbp, through, "defteam", TRUE) |> rename(def_dsr_l4 = dsr), by = "team")
+
+# Pressure: PFR charting can lag play-by-play by a few days, so use the weeks it has
+pfr <- pressure_games(season, through)
+pressure_through <- max(pfr$week)
+if (pressure_through < through) cat(sprintf("Note: PFR pressure data only runs through week %d\n", pressure_through))
+prs <- pressure_side(pfr, pbp, "posteam") |> rename(off_prs = prs) |>
+  inner_join(pressure_side(pfr, pbp, "defteam") |> rename(def_prs = prs), by = "team") |>
+  inner_join(pressure_side(pfr, pbp, "posteam", TRUE) |> rename(off_prs_l4 = prs), by = "team") |>
+  inner_join(pressure_side(pfr, pbp, "defteam", TRUE) |> rename(def_prs_l4 = prs), by = "team")
 
 adj <- opponent_adjusted_epa(plays)
 strength <- schedule_strength(played)
@@ -91,10 +110,13 @@ metrics <- list(   # key, label, group, higher is better, display format
   list("elo", "Elo rating", "Overview", TRUE, "elo"), list("margin", "Average point margin", "Overview", TRUE, "pts_signed"),
   list("win_pct", "Win %", "Record", TRUE, "pct"), list("spread_win_pct", "Cover % (vs closing spread)", "Record", TRUE, "pct"),
   list("sos", "Strength of schedule (#1 = toughest)", "Record", TRUE, "pct3"),   # higher = tougher schedule
-  list("sov", "Strength of victory (#1 = best wins)", "Record", TRUE, "pct3"))
+  list("sov", "Strength of victory (#1 = best wins)", "Record", TRUE, "pct3"),
+  list("off_prs", "Pressure rate allowed", "Chart", FALSE, "pct"), list("def_prs", "Pressure rate generated", "Chart", TRUE, "pct"),
+  list("off_prs_l4", "Pressure rate allowed, last 4 games", "Chart", FALSE, "pct"),
+  list("def_prs_l4", "Pressure rate generated, last 4 games", "Chart", TRUE, "pct"))
 
 tab <- eff |> inner_join(pts, by = "team") |> inner_join(pass, by = "team") |> inner_join(dsr, by = "team") |>
-  inner_join(adj, by = "team") |> inner_join(strength, by = "team") |>
+  inner_join(prs, by = "team") |> inner_join(adj, by = "team") |> inner_join(strength, by = "team") |>
   inner_join(ats |> select(team, spread_win_pct = cover_pct), by = "team") |>
   inner_join(elo, by = "team")
 stopifnot(nrow(tab) == 32)
@@ -146,13 +168,14 @@ teams_out <- lapply(seq_len(nrow(tab)), function(i) {
 })
 
 out <- list(
-  season = season, through_week = through, playoff_sims = 10000L,
+  season = season, through_week = through, pressure_through_week = pressure_through, playoff_sims = 10000L,
   generated_utc = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
   metric_defs = lapply(metrics, function(m) list(key = m[[1]], label = m[[2]], group = m[[3]],
                                                  higher_is_better = m[[4]], format = m[[5]])),
   teams = teams_out,
   matchups = lapply(seq_len(nrow(next_games)), function(i) as.list(next_games[i, ])),
   sources = list(stats = "nflverse (nflfastR play-by-play, nflreadr schedules and closing spreads)",
+                 pressure = "Pro Football Reference charting, via nflverse (nflreadr::load_pfr_advstats)",
                  elo = "Elo ratings computed from game results"))
 dir.create(dirname(out_path), showWarnings = FALSE, recursive = TRUE)
 writeLines(toJSON(out, auto_unbox = TRUE, null = "null", na = "null", digits = NA), out_path)
