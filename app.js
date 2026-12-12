@@ -18,6 +18,9 @@
   const gen = new Date(data.generated_utc);
   $('updated').textContent = `${data.season} regular season, team stats through Week ${data.through_week}. ` +
     `Updated ${gen.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}.`;
+  // PFR charting can trail play-by-play by a few days; say so on the pressure chart when it does
+  if (data.pressure_through_week && data.pressure_through_week < data.through_week)
+    $('prs-through').textContent = ` (through Week ${data.pressure_through_week})`;
 
   // Values come in different units, so each format has its own display
   const fmt = {
@@ -233,6 +236,12 @@
               fmt: fmt.epa, tip: fmt.epa, steps: [0.01, 0.02, 0.05, 0.1, 0.2] },
     cpoe: { off: 'off_cpoe', def: 'def_cpoe', l4: ['off_cpoe_l4', 'def_cpoe_l4'], name: 'Completion % over expected',
             fmt: (v) => (Math.abs(v) < 1e-9 ? '0' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(0)), tip: fmt.cpoe, steps: [1, 2, 5, 10] },
+    // Pressure runs the other way on both sides (less allowed, more generated = better), so both axes flip
+    prs: { off: 'off_prs', def: 'def_prs', l4: ['off_prs_l4', 'def_prs_l4'], name: 'Pressure rate', flip: true,
+           fmt: (v) => (v * 100).toFixed(0) + '%', tip: fmt.pct, steps: [0.01, 0.02, 0.05, 0.1],
+           xTitle: 'Pass protection: pressure rate allowed (better →)', yTitle: 'Pass rush: pressure rate generated (better ↑)',
+           offWord: 'QB pressured', defWord: 'pressured opposing QB', note: 'chart-note-prs',
+           quads: ['Good protection, good pass rush', 'Poor protection, good pass rush', 'Good protection, poor pass rush', 'Poor protection, poor pass rush'] },
   };
   for (const t of teams) selHi.append(new Option(t.name, t.team));
   const selMatchC = $('match-c');
@@ -255,18 +264,19 @@
     const m = { top: 20, right: 20, bottom: 52, left: 88 };
     const iw = W - m.left - m.right, ih = H - m.top - m.bottom;
     const isElo = selMeasure.value === 'elo';
-    $('chart-note-od').hidden = isElo; $('chart-note-elo').hidden = !isElo;
+    const M = isElo ? null : MEASURES[selMeasure.value];
+    const noteId = isElo ? 'chart-note-elo' : (M.note || 'chart-note-od');
+    for (const id of ['chart-note-od', 'chart-note-elo', 'chart-note-prs']) $(id).hidden = id !== noteId;
     if (isElo) { setPeriod(false, 'the Elo chart covers the whole season'); return drawElo(W); }
-    const M = MEASURES[selMeasure.value];
     setPeriod(!!M.l4, 'the opponent adjustment needs the full season of games');
     const [ok, dk] = selPeriod.value === 'l4' && M.l4 ? M.l4 : [M.off, M.def];
     const pts = data.teams.map((t) => ({ t, x: t.metrics[ok].value, y: t.metrics[dk].value }));
     const pad = (lo, hi) => { const p = (hi - lo) * 0.08; return [lo - p, hi + p]; };
     const [x0, x1] = pad(Math.min(...pts.map((p) => p.x)), Math.max(...pts.map((p) => p.x)));
     const [y0, y1] = pad(Math.min(...pts.map((p) => p.y)), Math.max(...pts.map((p) => p.y)));
-    const sx = (v) => m.left + (v - x0) / (x1 - x0) * iw;
-    // Defense axis flipped: less EPA allowed (better) sits higher
-    const sy = (v) => m.top + (v - y0) / (y1 - y0) * ih;
+    // Better is always right and up. Defense axis flipped (less allowed sits higher), unless the measure flips both
+    const sx = (v) => m.left + (M.flip ? x1 - v : v - x0) / (x1 - x0) * iw;
+    const sy = (v) => m.top + (M.flip ? y1 - v : v - y0) / (y1 - y0) * ih;
     const tipFmt = M.tip || (selMeasure.value === 'dsr' ? fmt.pct : selMeasure.value === 'pts' ? fmt.pts : fmt.epa);
     const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
     const mx = mean(pts.map((p) => p.x)), my = mean(pts.map((p) => p.y));
@@ -274,7 +284,8 @@
     svg.replaceChildren();
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.setAttribute('height', H);
-    svg.setAttribute('aria-label', `Scatter of all 32 teams: offensive ${M.name} across, defensive ${M.name} allowed up (flipped), ${selPeriod.value === 'l4' ? 'last 4 games' : 'full season'}.`);
+    const xTitle = M.xTitle || `Offense: ${M.name} →`, yTitle = M.yTitle || `Defense: ${M.name} allowed (better ↑)`;
+    svg.setAttribute('aria-label', `Scatter of all 32 teams: ${xTitle} across, ${yTitle} up, ${selPeriod.value === 'l4' ? 'last 4 games' : 'full season'}.`);
 
     // Ticks: about 5 on each axis, at round steps
     const ticks = (lo, hi) => {
@@ -294,16 +305,17 @@
     g.append(svgEl('line', { x1: m.left, x2: m.left + iw, y1: m.top + ih, y2: m.top + ih }));
     g.append(svgEl('line', { x1: m.left, x2: m.left, y1: m.top, y2: m.top + ih }));
     svg.append(g);
-    svg.append(svgEl('text', { x: m.left + iw / 2, y: H - 6, 'text-anchor': 'middle', class: 'axis-title' }, `Offense: ${M.name} →`));
+    svg.append(svgEl('text', { x: m.left + iw / 2, y: H - 6, 'text-anchor': 'middle', class: 'axis-title' }, xTitle));
     svg.append(svgEl('text', { x: 16, y: m.top + ih / 2, 'text-anchor': 'middle', class: 'axis-title',
-      transform: `rotate(-90 16 ${m.top + ih / 2})` }, `Defense: ${M.name} allowed (better ↑)`));
+      transform: `rotate(-90 16 ${m.top + ih / 2})` }, yTitle));
     svg.append(svgEl('line', { class: 'avg', x1: sx(mx), x2: sx(mx), y1: m.top, y2: m.top + ih }));
     svg.append(svgEl('line', { class: 'avg', x1: m.left, x2: m.left + iw, y1: sy(my), y2: sy(my) }));
     const q = (x, y, anchor, s) => svg.append(svgEl('text', { x, y, 'text-anchor': anchor, class: 'quad' }, s));
-    q(m.left + iw - 6, m.top + 16, 'end', 'Good offense, good defense');
-    q(m.left + 6, m.top + 16, 'start', 'Bad offense, good defense');
-    q(m.left + iw - 6, m.top + ih - 8, 'end', 'Good offense, bad defense');
-    q(m.left + 6, m.top + ih - 8, 'start', 'Bad offense, bad defense');
+    const Q = M.quads || ['Good offense, good defense', 'Bad offense, good defense', 'Good offense, bad defense', 'Bad offense, bad defense'];
+    q(m.left + iw - 6, m.top + 16, 'end', Q[0]);
+    q(m.left + 6, m.top + 16, 'start', Q[1]);
+    q(m.left + iw - 6, m.top + ih - 8, 'end', Q[2]);
+    q(m.left + 6, m.top + ih - 8, 'start', Q[3]);
 
     // Labels sit beside their dots; nudge apart vertically where they would overlap
     const hs = hiTeams();
@@ -327,8 +339,8 @@
       const show = (ev) => {
         const r = box.getBoundingClientRect();
         tip.replaceChildren(el('b', { textContent: t.name }), el('br'),
-          `Offense ${tipFmt(l.p.x)} (#${t.metrics[ok].rank})`, el('br'),
-          `Defense ${tipFmt(l.p.y)} allowed (#${t.metrics[dk].rank})`);
+          M.offWord ? `Offense: ${M.offWord} ${tipFmt(l.p.x)} (#${t.metrics[ok].rank})` : `Offense ${tipFmt(l.p.x)} (#${t.metrics[ok].rank})`, el('br'),
+          M.defWord ? `Defense: ${M.defWord} ${tipFmt(l.p.y)} (#${t.metrics[dk].rank})` : `Defense ${tipFmt(l.p.y)} allowed (#${t.metrics[dk].rank})`);
         tip.hidden = false;
         const px = (ev.clientX ?? r.left + sx(l.p.x)) - r.left, py = (ev.clientY ?? r.top + sy(l.p.y)) - r.top;
         tip.style.left = Math.min(px + 12, W - tip.offsetWidth - 4) + 'px';

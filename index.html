@@ -78,6 +78,7 @@
             <option value="rating">Passer rating</option>
             <option value="epa_db">EPA per dropback</option>
             <option value="cpoe">Completion % over expected</option>
+            <option value="prs">Pressure rate (pass rush vs protection)</option>
           </optgroup>
           <optgroup label="Trend">
             <option value="elo">Elo over the season</option>
@@ -95,6 +96,7 @@
         <div class="tip" id="chart-tip" hidden></div>
       </div>
       <p class="note" id="chart-note-od">Offense runs across and defense runs up, with the defense axis flipped so better defense is higher. Up and to the right is better on both sides. Dashed lines mark the league average. Last 4 games is noisy: small differences between teams there are mostly chance.</p>
+      <p class="note" id="chart-note-prs" hidden>Pass protection runs across: how often a team's own quarterbacks were pressured, flipped so fewer pressures sits further right. Pass rush runs up: how often it pressured opposing quarterbacks. Up and to the right is better on both. Pressures are hurries, hits and sacks per dropback, from Pro Football Reference's charting via nflverse<span id="prs-through"></span>. Last 4 games is noisy.</p>
       <p class="note" id="chart-note-elo" hidden>Each line is a team's Elo rating entering each week, ending with its rating after its latest game. The dashed line is the league average (1505). Pick a team under Highlight to follow it.</p>
     </section>
 
@@ -112,6 +114,7 @@
         <dt>EPA per dropback</dt><dd>EPA on every play where the quarterback dropped back to pass, sacks and scrambles included.</dd>
         <dt>Completion % over expected (CPOE)</dt><dd>Completion rate above what the throws' difficulty predicts, in percentage points.</dd>
         <dt>Drive success rate</dt><dd>Share of a team's series (each set of downs) that earn a first down or a touchdown, the measure Football Outsiders popularized. Kneel-downs and series cut off at the end of a half are left out. For a defense, lower is better.</dd>
+        <dt>Pressure rate</dt><dd>Pressures (hurries, quarterback hits and sacks) per dropback, from Pro Football Reference's game charting, published by nflverse. For an offense it's how often its quarterbacks were pressured, so lower is better; for a defense it's how often it pressured the other quarterback, so higher is better. Charters judge pressure by eye, so it's less exact than play-by-play stats.</dd>
         <dt>Cover %</dt><dd>Share of games a team covered the closing point spread (nflverse's published line). Pushes are left out.</dd>
         <dt>Strength of schedule (SOS)</dt><dd>The combined win % of every opponent a team has played, the NFL's own tiebreaker definition. Higher means a tougher schedule. One catch: opponents' records include their games against this team, so every loss a team suffers adds a win to its opponents' records. That makes bad teams' schedules look tougher than they were. For a schedule-free view of team strength, see the opponent-adjusted EPA, which rates opponents by how they played, not their records.</dd>
         <dt>Strength of victory (SOV)</dt><dd>The combined win % of the opponents a team has beaten. Higher means its wins came against better teams.</dd>
@@ -120,7 +123,7 @@
         <dt>Composites</dt><dd>Offense and defense composites are the average of six standardized measures for that side (EPA, pass EPA, rush EPA, success rate, last-4 EPA, points). Overall is the average of the two. A simple summary, not a prediction model.</dd>
       </dl>
     </details>
-    <p>Data: <a href="https://github.com/nflverse">nflverse</a> (nflfastR play-by-play, nflreadr schedules and closing spreads). Stats are our own calculations from nflverse's open data; nflverse isn't affiliated with this site and isn't responsible for these numbers. For information only, not betting advice. Not affiliated with the NFL.</p>
+    <p>Data: <a href="https://github.com/nflverse">nflverse</a> (nflfastR play-by-play, nflreadr schedules and closing spreads; Pro Football Reference pressure charting). Stats are our own calculations from nflverse's open data; nflverse isn't affiliated with this site and isn't responsible for these numbers. For information only, not betting advice. Not affiliated with the NFL.</p>
     <p>Created by Anna McCauley (<a href="https://github.com/nflinsight">nflinsight</a>) · <a href="https://github.com/nflinsight/nflinsight.github.io">About this site</a> · <a href="https://github.com/nflinsight/nflinsight.github.io#special-thanks">Special thanks</a></p>
   </footer>
   <script src="app.js?v=20261209b"></script>
