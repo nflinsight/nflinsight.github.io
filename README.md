@@ -11,7 +11,7 @@
 - **Playoff odds:** each team's chances of making the playoffs, winning its division, earning the #1 seed, and winning the Super Bowl, from 10,000 simulations of the rest of the season.
 - **Charts:** offense vs defense for EPA, points, drive success, passing and pressure (pass rush vs pass protection), for the full season or the last 4 games, plus every team's Elo rating over the season.
 
-Stats include opponent-adjusted EPA, which takes the schedule out so you can see who's good and who's just had easy opponents.
+One measure, opponent-adjusted EPA, accounts for how good each team's opponents were, so you can see who's good and who's just had easy games. Other stats are raw.
 
 Everything is calculated from [nflverse](https://github.com/nflverse)'s open play-by-play data and updated weekly during the season. Stats are our own calculations; nflverse isn't affiliated with this site and isn't responsible for these numbers. For information and insight only; not betting advice. Not affiliated with the NFL.
 
