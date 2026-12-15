@@ -5,7 +5,11 @@
 #
 # Usage, from the top folder of this repository:
 #   Rscript scripts/build_site_data.R [season] [through_week]
-# through_week defaults to the last week with every game final.
+# through_week defaults to the last week with every game final. That build writes
+# data/site_data.json and a copy in data/weeks/. Giving an earlier through_week
+# builds a look-back: the site as it stood going into week through_week + 1, with
+# that week's final scores, written only to data/weeks/week_NN.json. through_week 0
+# is Week 1, with last season's full-season stats.
 #
 # Packages: dplyr, tidyr, jsonlite, nflreadr, nflseedR
 #           (optional: future, to run the playoff simulations on several cores)
@@ -23,14 +27,24 @@ reg <- schedules |>
   filter(season == !!season, game_type == "REG") |>
   mutate(home_team = nflreadr::clean_team_abbrs(home_team), away_team = nflreadr::clean_team_abbrs(away_team))
 week_done <- reg |> group_by(week) |> summarise(final = all(!is.na(result)), .groups = "drop")
-through <- if (length(args) >= 2) as.integer(args[2]) else max(week_done$week[week_done$final])
-played  <- reg |> filter(week <= through, !is.na(result))
-cat(sprintf("Season %d, through week %d (%d games)\n", season, through, nrow(played)))
+latest  <- max(week_done$week[week_done$final])
+through <- if (length(args) >= 2) as.integer(args[2]) else latest
+if (through < 0L || through > latest) stop("through_week must be between 0 and ", latest, call. = FALSE)
+week_path <- file.path("data", "weeks", sprintf("week_%02d.json", through + 1L))
+# Week 1 look-back (through_week 0): no games yet this season, so team stats and records
+# come from last season's full regular season. Elo, odds and matchups stay this season's.
+stat_season  <- if (through == 0L) season - 1L else season
+stat_reg     <- schedules |> filter(season == stat_season, game_type == "REG") |>
+  mutate(home_team = nflreadr::clean_team_abbrs(home_team), away_team = nflreadr::clean_team_abbrs(away_team))
+stat_through <- if (through == 0L) max(stat_reg$week) else through
+played  <- stat_reg |> filter(week <= stat_through, !is.na(result))
+cat(sprintf("Season %d, through week %d; stats from %d through week %d (%d games)\n",
+            season, through, stat_season, stat_through, nrow(played)))
 
-pbp <- nflreadr::load_pbp(season)
+pbp <- nflreadr::load_pbp(stat_season)
 # nflverse posts play-by-play a few hours after games end. If a finished game isn't
 # complete in it yet, stop rather than mix stats that include it with ones that don't.
-finished_in_pbp <- pbp |> filter(season_type == "REG", week <= through) |>
+finished_in_pbp <- pbp |> filter(season_type == "REG", week <= stat_through) |>
   group_by(game_id) |> summarise(done = any(grepl("END GAME", desc)), .groups = "drop") |>
   filter(done) |> pull(game_id)
 missing <- setdiff(played$game_id, finished_in_pbp)
@@ -38,7 +52,7 @@ if (length(missing) > 0) {
   stop("Play-by-play isn't complete yet for: ", paste(missing, collapse = ", "),
        ". nflverse usually posts it within a day; try again later.", call. = FALSE)
 }
-plays <- efficiency_plays(pbp, through)
+plays <- efficiency_plays(pbp, stat_through)
 
 # ---- Team measures --------------------------------------------------------------
 side_names <- function(d, prefix, suffix = "") rename_with(d, ~ paste0(prefix, .x, suffix), -team)
@@ -53,20 +67,20 @@ pts <- points_per_game(played) |> select(team, pf, pa, margin) |>
 
 pass_cols <- function(d, prefix, suffix = "") d |> transmute(team, "{prefix}rating{suffix}" := rating,
   "{prefix}epa_db{suffix}" := epa_db, "{prefix}cpoe{suffix}" := cpoe)
-pass <- passing_side(pbp, through, "posteam") |> pass_cols("off_") |>
-  inner_join(passing_side(pbp, through, "defteam") |> pass_cols("def_"), by = "team") |>
-  inner_join(passing_side(pbp, through, "posteam", TRUE) |> pass_cols("off_", "_l4"), by = "team") |>
-  inner_join(passing_side(pbp, through, "defteam", TRUE) |> pass_cols("def_", "_l4"), by = "team")
+pass <- passing_side(pbp, stat_through, "posteam") |> pass_cols("off_") |>
+  inner_join(passing_side(pbp, stat_through, "defteam") |> pass_cols("def_"), by = "team") |>
+  inner_join(passing_side(pbp, stat_through, "posteam", TRUE) |> pass_cols("off_", "_l4"), by = "team") |>
+  inner_join(passing_side(pbp, stat_through, "defteam", TRUE) |> pass_cols("def_", "_l4"), by = "team")
 
-dsr <- drive_success_side(pbp, through, "posteam") |> rename(off_dsr = dsr) |>
-  inner_join(drive_success_side(pbp, through, "defteam") |> rename(def_dsr = dsr), by = "team") |>
-  inner_join(drive_success_side(pbp, through, "posteam", TRUE) |> rename(off_dsr_l4 = dsr), by = "team") |>
-  inner_join(drive_success_side(pbp, through, "defteam", TRUE) |> rename(def_dsr_l4 = dsr), by = "team")
+dsr <- drive_success_side(pbp, stat_through, "posteam") |> rename(off_dsr = dsr) |>
+  inner_join(drive_success_side(pbp, stat_through, "defteam") |> rename(def_dsr = dsr), by = "team") |>
+  inner_join(drive_success_side(pbp, stat_through, "posteam", TRUE) |> rename(off_dsr_l4 = dsr), by = "team") |>
+  inner_join(drive_success_side(pbp, stat_through, "defteam", TRUE) |> rename(def_dsr_l4 = dsr), by = "team")
 
 # Pressure: PFR charting can lag play-by-play by a few days, so use the weeks it has
-pfr <- pressure_games(season, through)
+pfr <- pressure_games(stat_season, stat_through)
 pressure_through <- max(pfr$week)
-if (pressure_through < through) cat(sprintf("Note: PFR pressure data only runs through week %d\n", pressure_through))
+if (pressure_through < stat_through) cat(sprintf("Note: PFR pressure data only runs through week %d\n", pressure_through))
 prs <- pressure_side(pfr, pbp, "posteam") |> rename(off_prs = prs) |>
   inner_join(pressure_side(pfr, pbp, "defteam") |> rename(def_prs = prs), by = "team") |>
   inner_join(pressure_side(pfr, pbp, "posteam", TRUE) |> rename(off_prs_l4 = prs), by = "team") |>
@@ -79,10 +93,19 @@ ats <- spread_record(played)
 # Elo through the latest completed week of this season (playoffs of past seasons included)
 elo_all <- compute_elo(schedules |> filter(season < !!season | (game_type == "REG" & week <= through)))
 elo <- elo_all$ratings
-elo_hist <- elo_all$history |> filter(season == !!season, game_type == "REG") |>
-  select(week, team, elo_pre) |>
-  bind_rows(elo |> transmute(week = through + 1L, team, elo_pre = elo)) |>   # "now" = after the latest game
-  arrange(team, week)
+if (through == 0L) {
+  # Going into Week 1: apply the offseason pull toward the mean, and chart last
+  # season's ratings ending at this season's starting rating
+  elo <- elo |> mutate(elo = ELO_REGRESS * ELO_MEAN + (1 - ELO_REGRESS) * elo)
+  elo_hist <- elo_all$history |> filter(season == stat_season, game_type == "REG") |> select(week, team, elo_pre)
+  elo_hist <- elo_hist |> bind_rows(elo |> transmute(week = max(elo_hist$week) + 1L, team, elo_pre = elo)) |>
+    arrange(team, week)
+} else {
+  elo_hist <- elo_all$history |> filter(season == !!season, game_type == "REG") |>
+    select(week, team, elo_pre) |>
+    bind_rows(elo |> transmute(week = through + 1L, team, elo_pre = elo)) |>   # "now" = after the latest game
+    arrange(team, week)
+}
 
 # ---- Values, z-scores (+ always = better), ranks (#1 = best) ---------------------
 metrics <- list(   # key, label, group, higher is better, display format
@@ -137,9 +160,13 @@ tab <- tab |> mutate(off_comp = rowMeans(across(all_of(paste0(off_keys, "_z"))))
 
 # ---- Playoff odds and next week's games -------------------------------------------
 cat("Simulating the rest of the season for playoff odds...\n")
-odds <- playoff_odds(season, elo)
+# Games after the week being looked at are simulated, even if they've been played
+sim_games <- schedules |> filter(season == !!season) |>
+  mutate(result = if_else(game_type == "REG" & week <= through, result, NA_integer_))
+odds <- playoff_odds(sim_games, elo)
 next_games <- reg |> filter(week == through + 1L) |> arrange(gameday, gametime, game_id) |>
-  transmute(week, date = as.character(gameday), weekday, away = away_team, home = home_team)
+  transmute(week, date = as.character(gameday), weekday, away = away_team, home = home_team,
+            away_score, home_score)   # final scores in a look-back; null for games not yet played
 
 # ---- Write the JSON ---------------------------------------------------------------
 info <- nflreadr::load_teams() |> filter(team_abbr %in% tab$team) |>
@@ -168,7 +195,8 @@ teams_out <- lapply(seq_len(nrow(tab)), function(i) {
 })
 
 out <- list(
-  season = season, through_week = through, pressure_through_week = pressure_through, playoff_sims = 10000L,
+  season = season, through_week = through, stats_season = stat_season, stats_through_week = stat_through,
+  pressure_through_week = pressure_through, playoff_sims = 10000L,
   generated_utc = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),
   metric_defs = lapply(metrics, function(m) list(key = m[[1]], label = m[[2]], group = m[[3]],
                                                  higher_is_better = m[[4]], format = m[[5]])),
@@ -177,6 +205,11 @@ out <- list(
   sources = list(stats = "nflverse (nflfastR play-by-play, nflreadr schedules and closing spreads)",
                  pressure = "Pro Football Reference charting, via nflverse (nflreadr::load_pfr_advstats)",
                  elo = "Elo ratings computed from game results"))
-dir.create(dirname(out_path), showWarnings = FALSE, recursive = TRUE)
-writeLines(toJSON(out, auto_unbox = TRUE, null = "null", na = "null", digits = NA), out_path)
-cat(sprintf("Wrote %s: %d teams, %d games next week\n", out_path, length(teams_out), nrow(next_games)))
+json <- toJSON(out, auto_unbox = TRUE, null = "null", na = "null", digits = NA)
+paths <- if (through == latest) c(out_path, week_path) else week_path
+for (p in paths) {
+  dir.create(dirname(p), showWarnings = FALSE, recursive = TRUE)
+  writeLines(json, p)
+}
+cat(sprintf("Wrote %s: %d teams, %d games in week %d\n", paste(paths, collapse = " and "),
+            length(teams_out), nrow(next_games), through + 1L))
