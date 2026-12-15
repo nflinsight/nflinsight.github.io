@@ -77,3 +77,5 @@ a { color: var(--accent); }
 /* Keep team names in view while wide tables scroll sideways (phones) */
 table.league td.tm, table.league th.tmh { position: sticky; left: 0; z-index: 1; background: var(--bg); }
 table.league td.tm { box-shadow: 1px 0 0 var(--line); }
+.week-row { margin-top: 6px; }
+.week-row .hint { margin-left: 8px; }

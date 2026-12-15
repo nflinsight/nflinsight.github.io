@@ -15,6 +15,7 @@
       <a class="repo-link" href="https://github.com/nflinsight/nflinsight.github.io" title="Source, data notes and README on GitHub">View on GitHub ↗</a>
     </div>
     <p class="sub" id="updated">Loading…</p>
+    <p class="sub week-row"><label>Week <select id="week-pick"></select></label> <span class="hint">Pick an earlier week to see how things stood going into it, with that week's final scores.</span></p>
   </header>
 
   <nav class="tabs" role="tablist">
@@ -41,7 +42,7 @@
       </div>
       <div id="team-cards" class="cards"></div>
       <div class="table-wrap"><table id="metric-table" class="data"></table></div>
-      <p class="note">Ranks are out of 32 teams, #1 best. The z-score is how far a team is from the league average, measured in standard deviations: a positive score is that many standard deviations above the mean, and a negative score is that many below it. For measures where a lower number is better (such as points allowed), the sign is flipped, so a positive z-score always means better than average. On the team cards, each composite shows the average z-score of its six measures.</p>
+      <p class="note">All numbers are for the full season unless the row says "last 4 games." Ranks are out of 32 teams, #1 best. The z-score is how far a team is from the league average, measured in standard deviations: a positive score is that many standard deviations above the mean, and a negative score is that many below it. For measures where a lower number is better (such as points allowed), the sign is flipped, so a positive z-score always means better than average. On the team cards, each composite shows the average z-score of its six measures.</p>
     </section>
 
     <section id="panel-table" role="tabpanel" aria-labelledby="tab-table" hidden>
@@ -56,7 +57,7 @@
         <label>Teams <select id="lt-group"><option value="">All 32 teams</option></select></label>
       </div>
       <div class="table-wrap"><table id="league-table" class="data league"></table></div>
-      <p class="note">Click a column heading to sort by it (best first; click again for worst first). Colors follow the z-score: green is half a standard deviation or more better than average, red half a standard deviation or more worse. Click a team to open it on the Compare tab.</p>
+      <p class="note">All numbers are for the full season unless the column says "last 4 games." Click a column heading to sort by it (best first; click again for worst first). Colors follow the z-score: green is half a standard deviation or more better than average, red half a standard deviation or more worse. Click a team to open it on the Compare tab.</p>
     </section>
 
     <section id="panel-odds" role="tabpanel" aria-labelledby="tab-odds" hidden>

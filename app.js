@@ -1,23 +1,62 @@
-// nflinsight: reads data/site_data.json and draws every tab.
+// nflinsight: reads data/site_data.json (or a look-back week from data/weeks/) and draws every tab.
 // Everything runs in the visitor's browser; nothing is sent anywhere.
 (async function () {
   const $ = (id) => document.getElementById(id);
+  const getJSON = async (path) => {
+    const res = await fetch(path, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(res.status);
+    return res.json();
+  };
   let data;
   try {
-    const res = await fetch('data/site_data.json', { cache: 'no-cache' });
-    if (!res.ok) throw new Error(res.status);
-    data = await res.json();
+    data = await getJSON('data/site_data.json');
   } catch (e) {
     $('updated').textContent = 'The data file could not be loaded.';
     return;
   }
 
+  // Week menu: the current week, or a look-back at an earlier week (?week=N). A look-back
+  // shows the site as it stood going into that week, with that week's final scores.
+  const thisWeek = data.through_week + 1;
+  const asked = parseInt(new URLSearchParams(location.search).get('week'), 10);
+  let lookback = false, missing = false;
+  if (asked >= 1 && asked < thisWeek) {
+    try {
+      data = await getJSON(`data/weeks/week_${String(asked).padStart(2, '0')}.json`);
+      lookback = true;
+    } catch (e) { missing = true; }
+  }
+  const weekSel = $('week-pick');
+  for (let w = thisWeek; w >= 1; w--) weekSel.append(new Option(w === thisWeek ? `Week ${w} (this week)` : `Week ${w}`, String(w)));
+  weekSel.value = String(lookback ? asked : thisWeek);
+  weekSel.addEventListener('change', () => {
+    const u = new URL(location.href);
+    if (+weekSel.value === thisWeek) u.searchParams.delete('week'); else u.searchParams.set('week', weekSel.value);
+    location.href = u.toString();
+  });
+
   const teams = [...data.teams].sort((a, b) => a.name.localeCompare(b.name));
   const byTeam = Object.fromEntries(data.teams.map((t) => [t.team, t]));
   const defs = data.metric_defs;
   const gen = new Date(data.generated_utc);
-  $('updated').textContent = `${data.season} regular season, team stats through Week ${data.through_week}. ` +
-    `Updated ${gen.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}.`;
+  const wk = data.through_week + 1;
+  let status = lookback
+    ? `Look-back: ${data.season} Week ${wk}, as it stood going into that week` +
+      (data.through_week > 0 ? ` (team stats through Week ${data.through_week}).` : '.') +
+      ' Matchup menus show the final scores.'
+    : (missing ? `Week ${asked} isn't available, so this is the current week. ` : '') +
+      `${data.season} regular season, team stats through Week ${data.through_week}. ` +
+      `Updated ${gen.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}.`;
+  // Going into Week 1 there are no games yet, so stats and records are last season's
+  if (data.stats_season && data.stats_season !== data.season)
+    status += ` Team stats, records and the Elo chart's history are from the full ${data.stats_season} regular season.` +
+      ` Starting Elo ratings, playoff odds and matchups are ${data.season}'s. Offseason roster and coaching changes` +
+      ` mean last season's numbers are only a starting point.`;
+  // A few games is a small sample: one blowout moves a team's numbers a lot
+  else if (data.through_week >= 1 && data.through_week <= 4)
+    status += ` Early season: each team has played at most ${data.through_week} game${data.through_week > 1 ? 's' : ''},` +
+      ` so these numbers swing a lot from week to week.`;
+  $('updated').textContent = status;
   // PFR charting can trail play-by-play by a few days; say so on the pressure chart when it does
   if (data.pressure_through_week && data.pressure_through_week < data.through_week)
     $('prs-through').textContent = ` (through Week ${data.pressure_through_week})`;
@@ -44,13 +83,15 @@
     return n;
   };
 
-  // Next week's games for the matchup menus; value = "AWAY-HOME"
+  // The week's games for the matchup menus; value = "AWAY-HOME"
   const games = data.matchups || [];
   const fillMatchups = (sel) => {
     sel.append(new Option(games.length ? `Week ${games[0].week} games…` : 'No upcoming games', ''));
     for (const g of games) {
       const day = new Date(g.date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-      sel.append(new Option(`${g.away} @ ${g.home} (${day})`, `${g.away}-${g.home}`));
+      const label = g.away_score != null && g.home_score != null
+        ? `${g.away} ${g.away_score} @ ${g.home} ${g.home_score} (${day}, final)` : `${g.away} @ ${g.home} (${day})`;
+      sel.append(new Option(label, `${g.away}-${g.home}`));
     }
     sel.disabled = !games.length;
   };
@@ -89,7 +130,7 @@
       el('div', { class: 'sc ' + zClass(x.score), textContent: 'avg z-score ' + zText(x.score) }));
     return el('div', { class: 'card' },
       el('h2', { textContent: t.name }),
-      el('div', { class: 'meta', textContent: `${t.record} · ${t.spread_record} vs spread · ${t.division} · Elo ${Math.round(t.metrics.elo.value)} · Playoffs ${pctOdds(t.playoff_odds.playoffs)}` }),
+      el('div', { class: 'meta', textContent: `${t.record} win-loss · ${t.spread_record} against the spread · ${t.division} · Elo ${Math.round(t.metrics.elo.value)} · Playoffs ${pctOdds(t.playoff_odds.playoffs)}` }),
       el('div', { class: 'comp' }, cell('Offense', c.offense), cell('Defense', c.defense), cell('Overall', c.overall)));
   };
 
@@ -125,6 +166,7 @@
     tbl.replaceChildren(el('thead', {}, head1, head2), body);
     const q = new URLSearchParams({ a: selA.value, view });
     if (selB.value) q.set('b', selB.value);
+    if (lookback) q.set('week', asked);   // keep a look-back in the address, so links and refreshes stay on it
     history.replaceState(null, '', '?' + q.toString() + location.hash);
   };
   // Keep the matchup menu in step: it shows a game only while the two teams are that game
