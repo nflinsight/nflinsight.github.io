@@ -1,0 +1,67 @@
+# Weekly data update: rebuilds data/site_data.json (and this week's copy in data/weeks/,
+# which the site's Week menu reads) from nflverse's open data and republishes the site.
+# If nflverse hasn't finished posting Monday night's play-by-play, the build stops
+# without changing anything and GitHub emails the owner; run it again by hand later.
+# Runs every Tuesday at 12:00 PM Pacific Standard Time
+# (GitHub schedules use UTC: 20:00 UTC = 12:00 PM PST, or 1:00 PM during daylight time).
+# Scheduled runs can start a few minutes late when GitHub is busy.
+# To run it by hand: Actions tab -> "Update site data" -> "Run workflow".
+
+name: Update site data
+
+on:
+  schedule:
+    - cron: "0 20 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Install R packages
+        uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::dplyr
+            any::tidyr
+            any::jsonlite
+            any::nflreadr
+            any::nflseedR
+            any::future
+
+      - name: Build the data file
+        run: Rscript scripts/build_site_data.R
+
+      - name: Save the new data file
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/site_data.json data/weeks
+          if git diff --cached --quiet; then
+            echo "No changes to the data this week."
+          else
+            git commit -m "Weekly data update"
+            git push
+          fi
+
+      - name: Republish the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/${{ github.repository }}/pages/builds" || echo "Pages will rebuild on its own."
