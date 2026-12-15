@@ -1,6 +1,4 @@
-<p align="center"><img src="logo.svg" width="120" alt="nflinsight logo: a football whose laces form a rising bar chart"></p>
-
-<h1 align="center">nflinsight</h1>
+<p align="center"><img src="images/readme_banner.png" width="700" alt="nflinsight, NFL Team Analytics: a blue lowercase n and i, with a football as the dot on the i"></p>
 
 <p align="center"><a href="https://nflinsight.github.io"><b>Visit the site → nflinsight.github.io</b></a></p>
 
