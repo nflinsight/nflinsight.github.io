@@ -72,6 +72,17 @@ pass <- passing_side(pbp, stat_through, "posteam") |> pass_cols("off_") |>
   inner_join(passing_side(pbp, stat_through, "posteam", TRUE) |> pass_cols("off_", "_l4"), by = "team") |>
   inner_join(passing_side(pbp, stat_through, "defteam", TRUE) |> pass_cols("def_", "_l4"), by = "team")
 
+# Box-score passing and rushing, full season only (per game, so byes don't skew them)
+box_pass <- function(d, prefix) d |> transmute(team, "{prefix}pass_ypg" := yds_pg, "{prefix}pass_td" := td_pg,
+  "{prefix}int" := int_pg, "{prefix}ypa" := ypa, "{prefix}sacks" := sacks_pg)
+box_rush <- function(d, prefix) d |> transmute(team, "{prefix}rush_ypg" := yds_pg, "{prefix}rush_td" := td_pg,
+  "{prefix}ypc" := ypc, "{prefix}rush_sr" := sr)
+box <- passing_side(pbp, stat_through, "posteam") |> box_pass("off_") |>
+  inner_join(passing_side(pbp, stat_through, "defteam") |> box_pass("def_"), by = "team") |>
+  inner_join(rushing_side(pbp, stat_through, "posteam") |> box_rush("off_"), by = "team") |>
+  inner_join(rushing_side(pbp, stat_through, "defteam") |> box_rush("def_"), by = "team") |>
+  inner_join(eff |> transmute(team, off_rush_epa = off_rush, def_rush_epa = def_rush), by = "team")
+
 dsr <- drive_success_side(pbp, stat_through, "posteam") |> rename(off_dsr = dsr) |>
   inner_join(drive_success_side(pbp, stat_through, "defteam") |> rename(def_dsr = dsr), by = "team") |>
   inner_join(drive_success_side(pbp, stat_through, "posteam", TRUE) |> rename(off_dsr_l4 = dsr), by = "team") |>
@@ -117,8 +128,28 @@ metrics <- list(   # key, label, group, higher is better, display format
   list("def_l4", "EPA per play allowed, last 4 games", "Defense", FALSE, "epa"), list("pa", "Points allowed per game", "Defense", FALSE, "pts"),
   list("off_rating", "Passer rating", "Passing", TRUE, "rating"), list("off_epa_db", "EPA per dropback", "Passing", TRUE, "epa"),
   list("off_cpoe", "Completion % over expected", "Passing", TRUE, "cpoe"),
+  list("off_pass_ypg", "Passing yards per game", "Passing", TRUE, "dec1"),
+  list("off_ypa", "Yards per pass attempt", "Passing", TRUE, "dec1"),
+  list("off_pass_td", "Passing TDs per game", "Passing", TRUE, "dec2"),
+  list("off_int", "Interceptions thrown per game", "Passing", FALSE, "dec2"),
+  list("off_sacks", "Sacks taken per game", "Passing", FALSE, "dec2"),
   list("def_rating", "Passer rating allowed", "Passing", FALSE, "rating"), list("def_epa_db", "EPA per dropback allowed", "Passing", FALSE, "epa"),
   list("def_cpoe", "Completion % over expected allowed", "Passing", FALSE, "cpoe"),
+  list("def_pass_ypg", "Passing yards allowed per game", "Passing", FALSE, "dec1"),
+  list("def_ypa", "Yards per pass attempt allowed", "Passing", FALSE, "dec1"),
+  list("def_pass_td", "Passing TDs allowed per game", "Passing", FALSE, "dec2"),
+  list("def_int", "Interceptions made per game", "Passing", TRUE, "dec2"),
+  list("def_sacks", "Sacks made per game", "Passing", TRUE, "dec2"),
+  list("off_rush_ypg", "Rushing yards per game", "Rushing", TRUE, "dec1"),
+  list("off_ypc", "Yards per carry", "Rushing", TRUE, "dec1"),
+  list("off_rush_td", "Rushing TDs per game", "Rushing", TRUE, "dec2"),
+  list("off_rush_epa", "Rush EPA per play", "Rushing", TRUE, "epa"),
+  list("off_rush_sr", "Rush success rate", "Rushing", TRUE, "pct"),
+  list("def_rush_ypg", "Rushing yards allowed per game", "Rushing", FALSE, "dec1"),
+  list("def_ypc", "Yards per carry allowed", "Rushing", FALSE, "dec1"),
+  list("def_rush_td", "Rushing TDs allowed per game", "Rushing", FALSE, "dec2"),
+  list("def_rush_epa", "Rush EPA per play allowed", "Rushing", FALSE, "epa"),
+  list("def_rush_sr", "Rush success rate allowed", "Rushing", FALSE, "pct"),
   list("off_dsr", "Drive success rate", "Offense", TRUE, "pct"), list("off_dsr_l4", "Drive success rate, last 4 games", "Offense", TRUE, "pct"),
   list("def_dsr", "Drive success rate allowed", "Defense", FALSE, "pct"), list("def_dsr_l4", "Drive success rate allowed, last 4 games", "Defense", FALSE, "pct"),
   # Used only by the chart's "Last 4 games" option
@@ -138,7 +169,7 @@ metrics <- list(   # key, label, group, higher is better, display format
   list("off_prs_l4", "Pressure rate allowed, last 4 games", "Chart", FALSE, "pct"),
   list("def_prs_l4", "Pressure rate generated, last 4 games", "Chart", TRUE, "pct"))
 
-tab <- eff |> inner_join(pts, by = "team") |> inner_join(pass, by = "team") |> inner_join(dsr, by = "team") |>
+tab <- eff |> inner_join(pts, by = "team") |> inner_join(pass, by = "team") |> inner_join(box, by = "team") |> inner_join(dsr, by = "team") |>
   inner_join(prs, by = "team") |> inner_join(adj, by = "team") |> inner_join(strength, by = "team") |>
   inner_join(ats |> select(team, spread_win_pct = cover_pct), by = "team") |>
   inner_join(elo, by = "team")
