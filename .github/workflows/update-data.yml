@@ -1,9 +1,12 @@
 # Weekly data update: rebuilds data/site_data.json (and this week's copy in data/weeks/,
 # which the site's Week menu reads) from nflverse's open data and republishes the site.
 # If nflverse hasn't finished posting Monday night's play-by-play, the build stops
-# without changing anything and GitHub emails the owner; run it again by hand later.
-# Runs every Tuesday at 12:00 PM Pacific Standard Time
-# (GitHub schedules use UTC: 20:00 UTC = 12:00 PM PST, or 1:00 PM during daylight time).
+# without changing anything and GitHub emails the owner.
+# Runs every Tuesday at 6:15 AM Arizona time (13:15 UTC), after nflverse's nightly
+# play-by-play build (about 3 AM Arizona) and PFR's pressure-charting update (5 AM).
+# A second run at 1:00 PM Arizona (20:00 UTC) is a backup in case nflverse posts late;
+# when the early run worked, it simply rebuilds the same numbers.
+# Arizona doesn't use daylight time, so these times hold all year.
 # Scheduled runs can start a few minutes late when GitHub is busy.
 # To run it by hand: Actions tab -> "Update site data" -> "Run workflow".
 
@@ -11,6 +14,7 @@ name: Update site data
 
 on:
   schedule:
+    - cron: "15 13 * * 2"
     - cron: "0 20 * * 2"
   workflow_dispatch:
 
