@@ -27,7 +27,7 @@
 
   <main>
     <section id="panel-compare" role="tabpanel" aria-labelledby="tab-compare">
-      <p class="intro">Pick one of this week's games under <b>Matchup</b>, or build your own: choose any team under <b>Team</b> and another under <b>Compare with</b>. Then use <b>Select measures</b> to switch between groups of stats: Overview, Offense, Defense, Passing, or Record &amp; schedule.</p>
+      <p class="intro">Pick one of this week's games under <b>Matchup</b>, or build your own: choose any team under <b>Team</b> and another under <b>Compare with</b>. Then use <b>Select measures</b> to switch between groups of stats: Overview, Offense, Defense, Passing, Rushing, or Record &amp; schedule.</p>
       <div class="controls">
         <label>Matchup <select id="match-a"></select></label>
         <label>Team <select id="team-a"></select></label>
@@ -37,6 +37,7 @@
           <option value="Offense">Offense</option>
           <option value="Defense">Defense</option>
           <option value="Passing">Passing</option>
+          <option value="Rushing">Rushing</option>
           <option value="Record">Record &amp; schedule</option>
         </select></label>
       </div>
@@ -52,6 +53,7 @@
           <option value="Offense">Offense</option>
           <option value="Defense">Defense</option>
           <option value="Passing">Passing</option>
+          <option value="Rushing">Rushing</option>
           <option value="Record">Record &amp; schedule</option>
         </select></label>
         <label>Teams <select id="lt-group"><option value="">All 32 teams</option></select></label>
@@ -113,6 +115,8 @@
         <dt>Passer rating</dt><dd>The NFL's official formula from completions, yards, touchdowns and interceptions per attempt (sacks excluded).</dd>
         <dt>Opponent-adjusted</dt><dd>EPA per play with the schedule taken out: every game is credited or penalized for how good that opponent's offense or defense is (and for home field), all teams solved together. It estimates how a team would do against a league-average opponent. The last-4 version judges a team's four most recent games against each opponent's full-season rating.</dd>
         <dt>EPA per dropback</dt><dd>EPA on every play where the quarterback dropped back to pass, sacks and scrambles included.</dd>
+        <dt>Passing and rushing yards, touchdowns, interceptions, sacks</dt><dd>Per game, since teams have played different numbers of games. Passing yards are the passers' yards, as in quarterback stats, without yards lost on sacks taken off. Rushing yards, carries and yards per carry follow the official box score, so quarterback scrambles and kneel-downs count as runs there, unlike the EPA measures.</dd>
+        <dt>Rush success rate</dt><dd>Share of designed runs with positive EPA (scrambles count as pass plays, as in rush EPA per play).</dd>
         <dt>Completion % over expected (CPOE)</dt><dd>Completion rate above what the throws' difficulty predicts, in percentage points.</dd>
         <dt>Drive success rate</dt><dd>Share of a team's series (each set of downs) that earn a first down or a touchdown, the measure Football Outsiders popularized. Kneel-downs and series cut off at the end of a half are left out. For a defense, lower is better.</dd>
         <dt>Pressure rate</dt><dd>Pressures (hurries, quarterback hits and sacks) per dropback, from Pro Football Reference's game charting, published by nflverse. For an offense it's how often its quarterbacks were pressured, so lower is better; for a defense it's how often it pressured the other quarterback, so higher is better. Charters judge pressure by eye, so it's less exact than play-by-play stats.</dd>
@@ -127,6 +131,6 @@
     <p>Data: <a href="https://github.com/nflverse">nflverse</a> (nflfastR play-by-play, nflreadr schedules and closing spreads; Pro Football Reference pressure charting). Stats are our own calculations from nflverse's open data; nflverse isn't affiliated with this site and isn't responsible for these numbers. For information only, not betting advice. Not affiliated with the NFL.</p>
     <p>Created by Anna McCauley (<a href="https://github.com/nflinsight">nflinsight</a>) · <a href="https://github.com/nflinsight/nflinsight.github.io">About this site</a> · <a href="https://github.com/nflinsight/nflinsight.github.io#special-thanks">Special thanks</a></p>
   </footer>
-  <script src="app.js?v=20261209b"></script>
+  <script src="app.js?v=20261221b"></script>
 </body>
 </html>

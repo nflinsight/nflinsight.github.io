@@ -66,6 +66,8 @@
     epa: (v) => (Math.abs(v) < 5e-4 ? '0.000' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(3)),
     pct: (v) => (v * 100).toFixed(1) + '%',
     pts: (v) => v.toFixed(1),
+    dec1: (v) => v.toFixed(1),
+    dec2: (v) => v.toFixed(2),
     pts_signed: (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1),
     rating: (v) => v.toFixed(1),
     cpoe: (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1),
@@ -118,10 +120,13 @@
     selA.append(new Option(`${t.name} (${t.record})`, t.team));
     selB.append(new Option(`${t.name} (${t.record})`, t.team));
   }
+  // Look-back files built before a group existed (Rushing, added Week 16) have no measures for it
+  for (const s of [selView, $('lt-view')])
+    for (const o of [...s.options]) if (o.value !== 'Overview' && !defs.some((d) => d.group === o.value)) o.remove();
   const params = new URLSearchParams(location.search);
   selA.value = byTeam[params.get('a')] ? params.get('a') : teams[0].team;
   selB.value = byTeam[params.get('b')] ? params.get('b') : '';
-  if (params.get('view')) selView.value = params.get('view');
+  if ([...selView.options].some((o) => o.value === params.get('view'))) selView.value = params.get('view');
 
   const card = (t) => {
     const c = t.composite;

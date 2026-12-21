@@ -4,7 +4,7 @@
 
 **nflinsight** is a free, interactive look at how every NFL team is really playing.
 
-- **Compare teams** side by side, or pick one of this week's games, across offense, defense, passing, and record and schedule, with league ranks and z-scores for every measure.
+- **Compare teams** side by side, or pick one of this week's games, across offense, defense, passing, rushing, and record and schedule, with league ranks and z-scores for every measure.
 - **League table:** all 32 teams, sortable by any stat and filterable by conference or division.
 - **Playoff odds:** each team's chances of making the playoffs, winning its division, earning the #1 seed, and winning the Super Bowl, from 10,000 simulations of the rest of the season.
 - **Charts:** offense vs defense for EPA, points, drive success, passing and pressure (pass rush vs pass protection), for the full season or the last 4 games, plus every team's Elo rating over the season.
@@ -30,7 +30,8 @@ Every number on the site comes from the R code in this repository, using only nf
 | File | What it calculates |
 |---|---|
 | `R/team_efficiency.R` | EPA per play, pass and rush EPA, success rate, points per game |
-| `R/passing.R` | NFL passer rating, EPA per dropback, CPOE |
+| `R/passing.R` | NFL passer rating, EPA per dropback, CPOE, passing yards, TDs, interceptions, sacks |
+| `R/rushing.R` | Rushing yards, TDs, yards per carry, rush success rate |
 | `R/drive_success.R` | Drive success rate |
 | `R/pressure.R` | Pressure rate allowed and generated (Pro Football Reference charting via nflverse) |
 | `R/opponent_adjust.R` | Opponent-adjusted EPA per play (season and last 4 games) |
