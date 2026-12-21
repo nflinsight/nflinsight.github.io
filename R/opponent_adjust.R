@@ -13,7 +13,7 @@ library(dplyr)
 
 #' Opponent-adjusted EPA per play for every team
 #'
-#' @param plays Output of efficiency_plays() (pass and run plays with EPA)
+#' @param plays Output of efficiency_plays() (pass and rush plays with EPA, scrambles as passes)
 #' @return One row per team: adj_off_epa, adj_def_epa (season) and
 #'   adj_off_l4, adj_def_l4 (each team's last 4 games, judged against
 #'   full-season opponent ratings)
