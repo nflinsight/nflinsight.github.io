@@ -176,8 +176,10 @@ tab <- eff |> inner_join(pts, by = "team") |> inner_join(pass, by = "team") |> i
 stopifnot(nrow(tab) == 32)
 for (m in metrics) {
   x <- tab[[m[[1]]]]; better_high <- m[[4]]
-  tab[[paste0(m[[1]], "_z")]]  <- (if (better_high) 1 else -1) * (x - mean(x)) / sd(x)
-  tab[[paste0(m[[1]], "_rk")]] <- rank(if (better_high) -x else x, ties.method = "min")
+  # Early weeks: a team with no value yet (no wins, so no strength of victory) gets no
+  # z-score or rank, and the rest are compared with each other
+  tab[[paste0(m[[1]], "_z")]]  <- (if (better_high) 1 else -1) * (x - mean(x, na.rm = TRUE)) / sd(x, na.rm = TRUE)
+  tab[[paste0(m[[1]], "_rk")]] <- rank(if (better_high) -x else x, ties.method = "min", na.last = "keep")
 }
 # Composites: the average z-score of six offensive and six defensive measures
 off_keys <- c("off_epa", "off_pass", "off_rush", "off_sr", "off_l4", "pf")
