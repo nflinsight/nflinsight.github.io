@@ -74,9 +74,13 @@
     elo: (v) => Math.round(v).toString(),
     pct3: (v) => v.toFixed(3).replace(/^0/, ''),   // win-percentage style: .514
   };
+  // Early in a season some measures can't be worked out yet (a team with no wins has no
+  // strength of victory), so their values are null: show a dash, never a made-up zero
+  for (const k of Object.keys(fmt)) { const f = fmt[k]; fmt[k] = (v) => (v == null ? '—' : f(v)); }
+  const rankText = (r) => (r == null ? '—' : '#' + r);
   // Odds: never show a flat 0% or 100% unless it truly happened in every (or no) simulation
   const pctOdds = (p) => (p === 0 ? '—' : p === 1 ? '100%' : p < 0.005 ? '<1%' : p > 0.995 ? '>99%' : Math.round(p * 100) + '%');
-  const zText = (z) => (z >= 0 ? '+' : '−') + Math.abs(z).toFixed(2);
+  const zText = (z) => (z == null ? '—' : (z >= 0 ? '+' : '−') + Math.abs(z).toFixed(2));
   const zClass = (z) => (z >= 0.5 ? 'good' : z <= -0.5 ? 'bad' : 'muted');
   const el = (tag, props = {}, ...kids) => {
     const n = document.createElement(tag);
@@ -170,7 +174,7 @@
           const m = t.metrics[d.key];
           tr.append(el('td', { textContent: fmt[d.format](m.value) }),
             el('td', { class: d.key === 'sos' ? 'muted' : zClass(m.z), textContent: zText(m.z) }),
-            el('td', { textContent: '#' + m.rank }));
+            el('td', { textContent: rankText(m.rank) }));
         }
         body.append(tr);
       }
@@ -210,7 +214,8 @@
     if (!cols.some((c) => c.id === ltSort)) { ltSort = cols[0].id; ltDir = 1; }
     const sc = cols.find((c) => c.id === ltSort);
     const list = data.teams.filter((t) => !g || (g.startsWith('conf:') ? t.conf === g.slice(5) : t.division === g.slice(4)))
-      .sort((a, b) => ltDir * (sc.rank(a) - sc.rank(b)) || a.team.localeCompare(b.team));
+      // Teams with no value yet stay at the bottom in either direction
+      .sort((a, b) => (sc.rank(a) == null) - (sc.rank(b) == null) || ltDir * (sc.rank(a) - sc.rank(b)) || a.team.localeCompare(b.team));
     const head = el('tr', {}, el('th', { textContent: '#' }), el('th', { textContent: 'Team', class: 'tmh' }), el('th', { textContent: 'Record' }));
     head.lastChild.style.cursor = 'default';
     for (const c of cols) {
@@ -225,7 +230,7 @@
       const a = el('a', { href: `?a=${t.team}#compare`, textContent: t.name });
       a.addEventListener('click', (ev) => { ev.preventDefault(); selA.value = t.team; syncMatchA(); drawCompare(); openTab('tab-compare'); });
       const tr = el('tr', {}, el('td', { class: 'rk', textContent: i + 1 }), el('td', { class: 'tm' }, a), el('td', { textContent: t.record }));
-      for (const c of cols) tr.append(el('td', { class: zClass(c.z(t)), textContent: c.text(t), title: `#${c.rank(t)} of 32` }));
+      for (const c of cols) tr.append(el('td', { class: zClass(c.z(t)), textContent: c.text(t), title: c.rank(t) == null ? 'Not enough games yet' : `#${c.rank(t)} of 32` }));
       body.append(tr);
     });
     $('league-table').replaceChildren(el('thead', {}, head), body);
@@ -325,7 +330,15 @@
     if (isElo) { setPeriod(false, 'the Elo chart covers the whole season'); return drawElo(W); }
     setPeriod(!!M.l4, 'the opponent adjustment needs the full season of games');
     const [ok, dk] = selPeriod.value === 'l4' && M.l4 ? M.l4 : [M.off, M.def];
-    const pts = data.teams.map((t) => ({ t, x: t.metrics[ok].value, y: t.metrics[dk].value }));
+    const pts = data.teams.map((t) => ({ t, x: t.metrics[ok].value, y: t.metrics[dk].value }))
+      .filter((p) => p.x != null && p.y != null);
+    if (!pts.length) {   // e.g. opponent-adjusted EPA in the first weeks
+      svg.setAttribute('viewBox', `0 0 ${W} 120`);
+      svg.setAttribute('height', 120);
+      svg.setAttribute('aria-label', 'Not enough games yet for this measure.');
+      svg.replaceChildren(svgEl('text', { x: W / 2, y: 64, 'text-anchor': 'middle', class: 'axis-title' }, 'Not enough games yet for this measure'));
+      return;
+    }
     const pad = (lo, hi) => { const p = (hi - lo) * 0.08; return [lo - p, hi + p]; };
     const [x0, x1] = pad(Math.min(...pts.map((p) => p.x)), Math.max(...pts.map((p) => p.x)));
     const [y0, y1] = pad(Math.min(...pts.map((p) => p.y)), Math.max(...pts.map((p) => p.y)));
