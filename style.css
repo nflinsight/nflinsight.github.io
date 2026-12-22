@@ -44,6 +44,11 @@ table.data th, table.data td { padding: 6px 8px; border-bottom: 1px solid var(--
 table.data th:first-child, table.data td:first-child { text-align: left; white-space: normal; }
 table.data thead th { color: var(--muted); font-weight: 500; font-size: 0.8rem; }
 table.data .grp th { text-align: center; color: var(--fg); }
+table.data .grp th.sect { text-align: left; font-weight: 600; }
+.stack table.data + table.data { margin-top: 1.5rem; }
+/* Same column widths in every stacked table, so offense and defense line up */
+.stack table.data { table-layout: fixed; min-width: 560px; }
+.stack table.data .grp th.sect { width: 34%; }
 table.league thead th { white-space: normal; vertical-align: bottom; min-width: 64px; cursor: pointer; user-select: none; }
 table.league thead th.sorted { color: var(--fg); font-weight: 600; }
 table.league thead th:first-child, table.league thead th:nth-child(2) { cursor: default; }

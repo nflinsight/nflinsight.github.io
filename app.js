@@ -150,25 +150,33 @@
     $('team-cards').replaceChildren(...list.map(card));
     const view = selView.value;
     const shown = viewDefs(view);
-    const tbl = $('metric-table');
-    const head1 = el('tr', { class: 'grp' }, el('th'));
-    const head2 = el('tr', {}, el('th', { textContent: 'Measure' }));
-    for (const t of list) {
-      head1.append(el('th', { colSpan: 3, textContent: t.team }));
-      head2.append(el('th', { textContent: 'Value' }), el('th', { textContent: 'Z-score' }), el('th', { textContent: 'Rank' }));
-    }
-    const body = el('tbody');
-    for (const d of shown) {
-      const tr = el('tr', {}, el('td', { textContent: d.label }));
+    // Passing and Rushing mix both sides of the ball: show offense and defense as two stacked tables
+    const split = view === 'Passing' || view === 'Rushing';
+    const parts = split
+      ? [[view + ' offense', shown.filter((d) => d.key.startsWith('off_'))],
+         [view + ' defense', shown.filter((d) => d.key.startsWith('def_'))]]
+      : [['', shown]];
+    const tables = parts.map(([title, rows]) => {
+      const head1 = el('tr', { class: 'grp' }, el('th', { class: 'sect', textContent: title }));
+      const head2 = el('tr', {}, el('th', { textContent: 'Measure' }));
       for (const t of list) {
-        const m = t.metrics[d.key];
-        tr.append(el('td', { textContent: fmt[d.format](m.value) }),
-          el('td', { class: d.key === 'sos' ? 'muted' : zClass(m.z), textContent: zText(m.z) }),
-          el('td', { textContent: '#' + m.rank }));
+        head1.append(el('th', { colSpan: 3, textContent: t.team }));
+        head2.append(el('th', { textContent: 'Value' }), el('th', { textContent: 'Z-score' }), el('th', { textContent: 'Rank' }));
       }
-      body.append(tr);
-    }
-    tbl.replaceChildren(el('thead', {}, head1, head2), body);
+      const body = el('tbody');
+      for (const d of rows) {
+        const tr = el('tr', {}, el('td', { textContent: d.label }));
+        for (const t of list) {
+          const m = t.metrics[d.key];
+          tr.append(el('td', { textContent: fmt[d.format](m.value) }),
+            el('td', { class: d.key === 'sos' ? 'muted' : zClass(m.z), textContent: zText(m.z) }),
+            el('td', { textContent: '#' + m.rank }));
+        }
+        body.append(tr);
+      }
+      return el('table', { class: 'data' }, el('thead', {}, head1, head2), body);
+    });
+    $('metric-tables').replaceChildren(...tables);
     const q = new URLSearchParams({ a: selA.value, view });
     if (selB.value) q.set('b', selB.value);
     if (lookback) q.set('week', asked);   // keep a look-back in the address, so links and refreshes stay on it

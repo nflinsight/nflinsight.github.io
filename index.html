@@ -6,7 +6,7 @@
   <title>nflinsight · NFL Team Analytics</title>
   <meta name="description" content="nflinsight: free, interactive NFL team analytics. Compare teams, opponent-adjusted EPA, a sortable league table, playoff odds, and offense-vs-defense charts.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=20261209b">
+  <link rel="stylesheet" href="style.css?v=20261222b">
 </head>
 <body>
   <header class="site-header">
@@ -42,7 +42,7 @@
         </select></label>
       </div>
       <div id="team-cards" class="cards"></div>
-      <div class="table-wrap"><table id="metric-table" class="data"></table></div>
+      <div id="metric-tables" class="table-wrap stack"></div>
       <p class="note">All numbers are for the full season unless the row says "last 4 games." Ranks are out of 32 teams, #1 best. The z-score is how far a team is from the league average, measured in standard deviations: a positive score is that many standard deviations above the mean, and a negative score is that many below it. For measures where a lower number is better (such as points allowed), the sign is flipped, so a positive z-score always means better than average. On the team cards, each composite shows the average z-score of its six measures.</p>
     </section>
 
@@ -131,6 +131,6 @@
     <p>Data: <a href="https://github.com/nflverse">nflverse</a> (nflfastR play-by-play, nflreadr schedules and closing spreads; Pro Football Reference pressure charting). Stats are our own calculations from nflverse's open data; nflverse isn't affiliated with this site and isn't responsible for these numbers. For information only, not betting advice. Not affiliated with the NFL.</p>
     <p>Created by Anna McCauley (<a href="https://github.com/nflinsight">nflinsight</a>) · <a href="https://github.com/nflinsight/nflinsight.github.io">About this site</a> · <a href="https://github.com/nflinsight/nflinsight.github.io#special-thanks">Special thanks</a></p>
   </footer>
-  <script src="app.js?v=20261221b"></script>
+  <script src="app.js?v=20261222a"></script>
 </body>
 </html>
