@@ -32,6 +32,12 @@ opponent_adjusted_epa <- function(plays) {
   cf <- coef(fit)
   teams <- levels(gp$off)
   k <- length(teams)
+  # In the first weeks too few teams have met for the ratings to be solved: lm() then leaves
+  # some effects NA and the others depend on which ones it dropped, so report none of them
+  if (anyNA(cf)) {
+    return(tibble(team = teams, adj_off_epa = NA_real_, adj_def_epa = NA_real_,
+                  adj_off_l4 = NA_real_, adj_def_l4 = NA_real_))
+  }
   effects <- function(prefix) {
     e <- cf[paste0(prefix, seq_len(k - 1))]
     c(e, -sum(e))   # the last team's effect is minus the sum of the others
