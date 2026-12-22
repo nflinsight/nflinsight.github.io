@@ -2,6 +2,8 @@
 # which the site's Week menu reads) from nflverse's open data and republishes the site.
 # If nflverse hasn't finished posting Monday night's play-by-play, the build stops
 # without changing anything and GitHub emails the owner.
+# It then rebuilds the file for the week that just finished, which was first saved before
+# those games were played, so its look-back gets the final scores.
 # Runs every Tuesday at 6:15 AM Arizona time (13:15 UTC), after nflverse's nightly
 # play-by-play build (about 3 AM Arizona) and PFR's pressure-charting update (5 AM).
 # A second run at 1:00 PM Arizona (20:00 UTC) is a backup in case nflverse posts late;
@@ -53,6 +55,17 @@ jobs:
       - name: Build the data file
         run: Rscript scripts/build_site_data.R
 
+      # through_week - 1 is the look-back "going into" the week that just finished.
+      # A problem here shouldn't hold up this week's update, so the job carries on
+      # and reports the failure at the end.
+      - name: Add final scores to the week that just finished
+        id: lookback
+        continue-on-error: true
+        run: |
+          season=$(jq -er .season data/site_data.json)
+          through=$(jq -er .through_week data/site_data.json)
+          Rscript scripts/build_site_data.R "$season" "$((through - 1))"
+
       - name: Save the new data file
         run: |
           git config user.name "github-actions[bot]"
@@ -69,3 +82,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --method POST "repos/${{ github.repository }}/pages/builds" || echo "Pages will rebuild on its own."
+
+      - name: Report a failed look-back
+        if: steps.lookback.outcome == 'failure'
+        run: |
+          echo "::error::This week's update was published, but last week's final scores were not added."
+          exit 1
