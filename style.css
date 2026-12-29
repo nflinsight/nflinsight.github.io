@@ -33,6 +33,17 @@ select { font: inherit; font-size: 0.95rem; color: var(--fg); background: var(--
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
 .card h2 { margin: 0 0 2px; font-size: 1.1rem; }
 .card .meta { color: var(--muted); font-size: 0.85rem; margin-bottom: 10px; }
+.sect-head { font-size: 1.1rem; margin: 18px 0 8px; }
+.pic ul { list-style: none; margin: 0; padding: 0; }
+.pic li { padding: 7px 0; border-top: 1px solid var(--line); font-size: 0.92rem; }
+.pic .seed[hidden] { display: none; }
+.pic .seed:not([hidden]) { display: inline-block; min-width: 1.6em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pic .tag { color: var(--good); font-size: 0.8rem; }
+.pic .tag { display: block; margin-left: 2em; }
+.pic .out { grid-column: 1 / -1; }
+.pic .out ul { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.pic .out li { border: 0; padding: 0; }
+.pic .path { font-size: 0.85rem; margin: 3px 0 0 1.75em; }
 .comp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .comp .lab { color: var(--muted); font-size: 0.75rem; }
 .comp .rk { font-size: 1.5rem; font-variant-numeric: tabular-nums; }

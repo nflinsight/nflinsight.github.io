@@ -272,6 +272,65 @@
   poConf.addEventListener('change', drawOdds);
   drawOdds();
 
+  // ---- Playoff picture: four groups, plus what next week's results would settle ----
+  const hasPicture = data.teams.every((t) => t.playoff_status);   // files built before it was added don't have it
+  $('picture').hidden = !hasPicture;
+  const PIC_GROUPS = [['clinched', 'Clinched', 'In the playoffs, whatever happens.'],
+                      ['in', 'In position', 'Would be in if the season ended today.'],
+                      ['hunt', 'In the hunt', 'Outside the top 7, but still alive.'],
+                      ['eliminated', 'Eliminated', 'Out of the running.']];
+  const PIC_GOALS = [['top_seed', 'the #1 seed'], ['division', 'the division'], ['playoffs', 'a playoff spot']];
+  // One result, told from the side of the team it matters for: "a win over BAL", "PIT losing to TEN"
+  const describe = (g, team, goal) => {
+    if (g.winner === team) return `a win over ${g.loser}`;
+    if (g.loser === team) return `a loss to ${g.winner}`;
+    const rival = (r, test) => byTeam[r].conf === byTeam[team].conf && test(byTeam[r].playoff_status);
+    for (const test of [(p) => goal !== 'playoffs' && p[goal] === 'alive', (p) => p.playoffs === 'alive']) {
+      const w = rival(g.winner, test), l = rival(g.loser, test);
+      if (w && !l) return `${g.winner} beating ${g.loser}`;
+      if (l && !w) return `${g.loser} losing to ${g.winner}`;
+    }
+    return `${g.winner} beating ${g.loser}`;
+  };
+  const paths = (team, goal, outcome) => (data.playoff_scenarios || [])
+    .filter((s) => s.team === team && s.goal === goal && s.outcome === outcome)
+    // A team's own result first, then the shortest path
+    .sort((a, b) => b.games.some((g) => [g.winner, g.loser].includes(team)) - a.games.some((g) => [g.winner, g.loser].includes(team)) || a.games.length - b.games.length)
+    .map((s) => [...s.games].sort((a, b) => [b.winner, b.loser].includes(team) - [a.winner, a.loser].includes(team))
+      .map((g) => describe(g, team, goal)).join(' and '));
+  const drawPicture = () => {
+    if (!hasPicture) return;
+    const next = data.through_week + 1;
+    $('pic-head').textContent = `${poConf.value} playoff picture going into Week ${next}`;
+    $('pic-groups').replaceChildren(...PIC_GROUPS.map(([key, title, sub]) => {
+      const list = data.teams.filter((t) => t.conf === poConf.value && t.playoff_status.group === key)
+        .sort((a, b) => a.playoff_status.conf_rank - b.playoff_status.conf_rank);
+      const ul = el('ul');
+      for (const t of list) {
+        const p = t.playoff_status;
+        const won = p.top_seed === 'clinched' ? 'Won the #1 seed' : p.division === 'clinched' ? 'Won the division' : '';
+        const li = el('li', {}, el('span', { class: 'seed', hidden: key === 'eliminated', textContent: key === 'clinched' || key === 'in' ? p.conf_rank : '' }),
+          el('b', { textContent: t.name }), el('span', { class: 'muted', textContent: ` ${t.record}` }), won ? el('span', { class: 'tag', textContent: won }) : '');
+        const seen = new Set();
+        for (const [goal, label] of PIC_GOALS) {
+          // Winning the division already means a playoff spot, so don't list the same path twice
+          const ways = paths(t.team, goal, 'clinched').filter((w) => !seen.has(w));
+          ways.forEach((w) => seen.add(w));
+          if (ways.length) li.append(el('div', { class: 'path' }, el('span', { class: 'good', textContent: `Clinches ${label} with ` }), ways.join(', or ') + '.'));
+        }
+        const outs = paths(t.team, 'playoffs', 'eliminated');
+        if (outs.length) li.append(el('div', { class: 'path' }, el('span', { class: 'bad', textContent: 'Out with ' }), outs.join(', or ') + '.'));
+        ul.append(li);
+      }
+      return el('div', { class: key === 'eliminated' ? 'card out' : 'card' }, el('h2', { textContent: title }), el('div', { class: 'meta', textContent: sub }), list.length ? ul : el('p', { class: 'muted', textContent: 'No teams.' }));
+    }));
+    $('pic-note').textContent = 'Numbers show each team\'s current playoff seed; the top 7 in each conference get in. ' +
+      ((data.playoff_scenarios || []).length ? `The scenarios cover Week ${next} wins and losses, with up to three results combined. Ties, and longer combinations, can open other paths. ` : '') +
+      'Worked out with the NFL tiebreakers using nflseedR.';
+  };
+  poConf.addEventListener('change', drawPicture);
+  drawPicture();
+
   // ---- Offense vs defense chart ----
   const NS = 'http://www.w3.org/2000/svg';
   const svgEl = (tag, attrs = {}, text) => {
