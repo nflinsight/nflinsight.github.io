@@ -81,7 +81,12 @@ box <- passing_side(pbp, stat_through, "posteam") |> box_pass("off_") |>
   inner_join(passing_side(pbp, stat_through, "defteam") |> box_pass("def_"), by = "team") |>
   inner_join(rushing_side(pbp, stat_through, "posteam") |> box_rush("off_"), by = "team") |>
   inner_join(rushing_side(pbp, stat_through, "defteam") |> box_rush("def_"), by = "team") |>
-  inner_join(eff |> transmute(team, off_rush_epa = off_rush, def_rush_epa = def_rush), by = "team")
+  inner_join(eff |> transmute(team, off_rush_epa = off_rush, def_rush_epa = def_rush), by = "team") |>
+  # Last-4-games rushing, for the rushing charts
+  inner_join(efficiency_side(plays, "posteam", TRUE) |> transmute(team, off_rush_epa_l4 = rush), by = "team") |>
+  inner_join(efficiency_side(plays, "defteam", TRUE) |> transmute(team, def_rush_epa_l4 = rush), by = "team") |>
+  inner_join(rushing_side(pbp, stat_through, "posteam", TRUE) |> transmute(team, off_rush_ypg_l4 = yds_pg), by = "team") |>
+  inner_join(rushing_side(pbp, stat_through, "defteam", TRUE) |> transmute(team, def_rush_ypg_l4 = yds_pg), by = "team")
 
 dsr <- drive_success_side(pbp, stat_through, "posteam") |> rename(off_dsr = dsr) |>
   inner_join(drive_success_side(pbp, stat_through, "defteam") |> rename(def_dsr = dsr), by = "team") |>
@@ -154,6 +159,8 @@ metrics <- list(   # key, label, group, higher is better, display format
   list("def_dsr", "Drive success rate allowed", "Defense", FALSE, "pct"), list("def_dsr_l4", "Drive success rate allowed, last 4 games", "Defense", FALSE, "pct"),
   # Used only by the chart's "Last 4 games" option
   list("pf_l4", "Points per game, last 4 games", "Chart", TRUE, "pts"), list("pa_l4", "Points allowed per game, last 4 games", "Chart", FALSE, "pts"),
+  list("off_rush_epa_l4", "Rush EPA per play, last 4 games", "Chart", TRUE, "epa"), list("def_rush_epa_l4", "Rush EPA per play allowed, last 4 games", "Chart", FALSE, "epa"),
+  list("off_rush_ypg_l4", "Rushing yards per game, last 4 games", "Chart", TRUE, "dec1"), list("def_rush_ypg_l4", "Rushing yards allowed per game, last 4 games", "Chart", FALSE, "dec1"),
   list("off_rating_l4", "Passer rating, last 4 games", "Chart", TRUE, "rating"), list("def_rating_l4", "Passer rating allowed, last 4 games", "Chart", FALSE, "rating"),
   list("off_epa_db_l4", "EPA per dropback, last 4 games", "Chart", TRUE, "epa"), list("def_epa_db_l4", "EPA per dropback allowed, last 4 games", "Chart", FALSE, "epa"),
   list("off_cpoe_l4", "CPOE, last 4 games", "Chart", TRUE, "cpoe"), list("def_cpoe_l4", "CPOE allowed, last 4 games", "Chart", FALSE, "cpoe"),
