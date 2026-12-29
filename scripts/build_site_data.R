@@ -204,6 +204,8 @@ cat("Simulating the rest of the season for playoff odds...\n")
 sim_games <- schedules |> filter(season == !!season) |>
   mutate(result = if_else(game_type == "REG" & week <= through, result, NA_integer_))
 odds <- playoff_odds(sim_games, elo)
+cat("Working out the playoff picture...\n")
+picture <- playoff_picture(sim_games, through)
 next_games <- reg |> filter(week == through + 1L) |> arrange(gameday, gametime, game_id) |>
   transmute(week, date = as.character(gameday), weekday, away = away_team, home = home_team,
             away_score, home_score)   # final scores in a look-back; null for games not yet played
@@ -224,6 +226,8 @@ teams_out <- lapply(seq_len(nrow(tab)), function(i) {
        color = inf$color, color2 = inf$color2,
        record = records$record[records$team == r$team],
        playoff_odds = as.list(odds[odds$team == r$team, -1]),
+       playoff_status = if (!is.null(picture)) as.list(picture$teams[picture$teams$team == r$team,
+                                                                     c("conf_rank", "group", "division", "playoffs", "top_seed")]),
        spread_record = fmt_record(s$covers, s$fails, s$pushes),
        elo_history = lapply(which(elo_hist$team == r$team), function(k) c(elo_hist$week[k], round(elo_hist$elo_pre[k], 1))),
        composite = list(offense = list(score = round(r$off_comp, 2), rank = r$off_comp_rk),
@@ -242,6 +246,11 @@ out <- list(
                                                  higher_is_better = m[[4]], format = m[[5]])),
   teams = teams_out,
   matchups = lapply(seq_len(nrow(next_games)), function(i) as.list(next_games[i, ])),
+  # What next week's results would settle: NULL entries mean the file has no playoff picture
+  playoff_scenarios = if (!is.null(picture)) lapply(seq_len(nrow(picture$scenarios)), function(i) {
+    x <- picture$scenarios[i, ]
+    list(team = x$team, goal = x$goal, outcome = x$outcome, games = x$games[[1]])
+  }),
   sources = list(stats = "nflverse (nflfastR play-by-play, nflreadr schedules and closing spreads)",
                  pressure = "Pro Football Reference charting, via nflverse (nflreadr::load_pfr_advstats)",
                  elo = "Elo ratings computed from game results"))
