@@ -296,6 +296,10 @@
               fmt: fmt.epa, tip: fmt.epa, steps: [0.01, 0.02, 0.05, 0.1, 0.2] },
     cpoe: { off: 'off_cpoe', def: 'def_cpoe', l4: ['off_cpoe_l4', 'def_cpoe_l4'], name: 'Completion % over expected',
             fmt: (v) => (Math.abs(v) < 1e-9 ? '0' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(0)), tip: fmt.cpoe, steps: [1, 2, 5, 10] },
+    rush_epa: { off: 'off_rush_epa', def: 'def_rush_epa', l4: ['off_rush_epa_l4', 'def_rush_epa_l4'], name: 'Rush EPA per play',
+                fmt: fmt.epa, tip: fmt.epa, steps: [0.01, 0.02, 0.05, 0.1, 0.2] },
+    rush_ypg: { off: 'off_rush_ypg', def: 'def_rush_ypg', l4: ['off_rush_ypg_l4', 'def_rush_ypg_l4'], name: 'Rushing yards per game',
+                fmt: (v) => v.toFixed(0), tip: fmt.dec1, steps: [5, 10, 20, 50] },
     // Pressure runs the other way on both sides (less allowed, more generated = better), so both axes flip
     prs: { off: 'off_prs', def: 'def_prs', l4: ['off_prs_l4', 'def_prs_l4'], name: 'Pressure rate', flip: true,
            fmt: (v) => (v * 100).toFixed(0) + '%', tip: fmt.pct, steps: [0.01, 0.02, 0.05, 0.1],
@@ -328,9 +332,11 @@
     const noteId = isElo ? 'chart-note-elo' : (M.note || 'chart-note-od');
     for (const id of ['chart-note-od', 'chart-note-elo', 'chart-note-prs']) $(id).hidden = id !== noteId;
     if (isElo) { setPeriod(false, 'the Elo chart covers the whole season'); return drawElo(W); }
-    setPeriod(!!M.l4, 'the opponent adjustment needs the full season of games');
+    // Look-back files built before a last-4 measure existed don't have it
+    const hasL4 = !!M.l4 && M.l4.every((k) => data.teams[0].metrics[k]);
+    setPeriod(hasL4, M.l4 ? 'this look-back week was built before it was added' : 'the opponent adjustment needs the full season of games');
     const [ok, dk] = selPeriod.value === 'l4' && M.l4 ? M.l4 : [M.off, M.def];
-    const pts = data.teams.map((t) => ({ t, x: t.metrics[ok].value, y: t.metrics[dk].value }))
+    const pts = data.teams.map((t) => ({ t, x: t.metrics[ok]?.value, y: t.metrics[dk]?.value }))
       .filter((p) => p.x != null && p.y != null);
     if (!pts.length) {   // e.g. opponent-adjusted EPA in the first weeks
       svg.setAttribute('viewBox', `0 0 ${W} 120`);
